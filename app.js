@@ -2368,34 +2368,69 @@ async function importAllCS2SkinsFromAPI() {
       const mappedRar = resolveCS2RarityId(item, isKnifeOrGlove);
 
       let baseFnUsd = 0;
+      const cleanNameNoStar = fullName.replace(/^★\s*/, '').trim();
+      const nameCandidates = fullName.startsWith('★') ? [fullName, cleanNameNoStar] : [fullName];
+
       const wearDivisors = [
         [' (Factory New)', 1.0],
         [' (Minimal Wear)', 0.85],
         [' (Field-Tested)', 0.72],
         [' (Well-Worn)', 0.58],
         [' (Battle-Scarred)', 0.48],
-        ['', 0.75]
+        ['', 0.78]
       ];
-      for (const [suffix, div] of wearDivisors) {
-        const entry = pricesData[fullName + suffix];
-        if (entry) {
-          const usd = entry.steam?.last_30d || entry.steam?.last_7d || entry.buff163?.starting_at?.price || 0;
-          if (usd > 0) {
-            baseFnUsd = Number(usd) / div;
-            break;
+
+      outerPriceLoop:
+      for (const baseName of nameCandidates) {
+        for (const [suffix, div] of wearDivisors) {
+          const entry = pricesData[baseName + suffix];
+          if (entry) {
+            const usd = typeof entry === 'number'
+              ? entry
+              : (entry.steam?.last_30d || entry.steam?.last_7d || entry.steam?.last_24h || entry.buff163?.starting_at?.price || entry.price || 0);
+            if (usd > 0) {
+              baseFnUsd = Number(usd) / div;
+              break outerPriceLoop;
+            }
           }
         }
       }
 
-      const fallbackUsd = isKnifeOrGlove ? 260 : (fallbackUsdByRarity[mappedRar] || 2.0);
-      if (baseFnUsd <= 0) {
-        baseFnUsd = fallbackUsd;
+      // Детерминированный хеш по названию скина, чтобы у каждого скина и ножа была своя уникальная цена
+      let nameHash = 2166136261;
+      for (let i = 0; i < titleKey.length; i++) {
+        nameHash ^= titleKey.charCodeAt(i);
+        nameHash = Math.imul(nameHash, 16777619);
+      }
+      const hashUnit = ((nameHash >>> 0) % 10000) / 10000; // 0.0000 .. 0.9999
+
+      // Множитель престижности модели ножа / перчаток и паттерна раскраски
+      let modelMult = 1.0;
+      if (isKnifeOrGlove) {
+        if (/butterfly|karambit|m9 bayonet/i.test(fullName)) modelMult *= 2.4;
+        else if (/skeleton|talon|bayonet|nomad|stiletto|amphibious|pandora|hedge maze|vice|spearmint|crimson kimono|superconductor/i.test(fullName)) modelMult *= 1.75;
+        else if (/ursus|flip|classic knife|huntsman|bowie|kukri/i.test(fullName)) modelMult *= 1.15;
+        else if (/navaja|gut|shadow daggers|falchion|paracord|survival/i.test(fullName)) modelMult *= 0.75;
+
+        if (/doppler|fade|marble fade|crimson web|tiger tooth|slaughter|gamma doppler|lore|autotronic|case hardened/i.test(fullName)) modelMult *= 1.65;
+        else if (/safari mesh|boreal forest|forest ddpat|urban masked|scorched|stained|rust coat/i.test(fullName)) modelMult *= 0.55;
       } else {
-        const capUsd = isKnifeOrGlove ? 6000 : (maxUsdByRarity[mappedRar] || 500);
-        if (baseFnUsd > capUsd) baseFnUsd = fallbackUsd;
+        if (/awp|ak-47|m4a1-s|m4a4|desert eagle/i.test(weapon)) modelMult *= 1.35;
+        else if (/usp-s|glock-18|ssg 08|famas|galil/i.test(weapon)) modelMult *= 1.05;
+        else modelMult *= 0.8;
       }
 
-      const priceRub = Math.max(10, Math.round(baseFnUsd * usdRate));
+      const baseFallback = isKnifeOrGlove ? 190 : (fallbackUsdByRarity[mappedRar] || 2.0);
+      const uniqueFallbackUsd = baseFallback * modelMult * (0.65 + hashUnit * 0.85);
+
+      const capUsd = isKnifeOrGlove ? 9500 : (maxUsdByRarity[mappedRar] || 500);
+      if (baseFnUsd <= 0 || baseFnUsd > capUsd) {
+        baseFnUsd = uniqueFallbackUsd;
+      }
+
+      // Небольшой индивидуальный сдвиг по хешу, чтобы даже скины из одной ценовой полки не имели одинаковое число до рубля
+      const jitterRub = Math.round((hashUnit - 0.5) * Math.max(4, baseFnUsd * usdRate * 0.03));
+      const priceRub = Math.max(10, Math.round(baseFnUsd * usdRate) + jitterRub);
       const hasSt = Boolean(item.stattrak);
 
       const existingCard = existingByTitle.get(titleKey);
