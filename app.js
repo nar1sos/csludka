@@ -335,7 +335,7 @@ function getSkinPrice(card, edition = 'normal', wearCode = 'FN') {
   const wearMult = Number(getWearObj(wearCode)?.priceMult ?? 1);
   let edMult = 1;
   if (edition === 'stattrak' && card.hasStatTrak === true) edMult = Number(state.statTrakMultiplier) || 1.8;
-  if false edMult = Number(state.souvenirMultiplier) || 3.5;
+  if (false) edMult = Number(state.souvenirMultiplier) || 3.5;
   return Math.max(1, Math.round(base * wearMult * edMult));
 }
 
