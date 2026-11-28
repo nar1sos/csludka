@@ -496,15 +496,6 @@
           <!-- СОЗДАТЬ КЕЙС -->
           <div class="admin-block">
             <h3>Создать кейс</h3>
-            <div class="ai-case-builder-box" style="margin-bottom:14px;padding:12px 14px;border:1px solid rgba(245,185,21,0.35);border-radius:12px;background:rgba(245,185,21,0.05);">
-              <div style="font-size:13px;font-weight:800;color:var(--accent-gold);margin-bottom:8px;">✨ Умный сборщик кейса (по запросу)</div>
-              <div class="form-row" style="margin:6px 0;">
-                <input type="text" id="ai-case-prompt" placeholder="Например: Сделай красный кейс, дешёвый калаш и авик, ножи..." style="flex:1;min-width:260px;" onkeydown="if(event.key==='Enter'){event.preventDefault();buildCaseFromPrompt();}">
-                <input type="number" id="ai-case-custom-price" placeholder="Цена ₽ (необяз.)" min="1" style="width:160px;">
-                <button type="button" class="primary-btn" onclick="buildCaseFromPrompt()">✨ Собрать кейс</button>
-              </div>
-              <div id="ai-case-status" class="hint-text" style="margin-top:4px;font-weight:700;"></div>
-            </div>
             <div class="card-creator-layout">
               <div>
                 <div class="form-row">
@@ -513,7 +504,23 @@
                   <select id="new-case-category" onchange="updateCasePreview()"></select>
                   <input type="text" id="new-case-img" placeholder="URL обложки кейса" oninput="updateCasePreview()">
                 </div>
-                <div id="admin-case-cards-selector" class="checkbox-grid" onchange="updateCasePreview()"></div>
+                <div class="case-skin-picker-toolbar">
+                  <input type="text" id="case-picker-search" placeholder="Поиск по оружию или скину..." oninput="renderCaseSkinPicker('create')">
+                  <select id="case-picker-rarity" onchange="renderCaseSkinPicker('create')"></select>
+                  <input type="number" id="case-picker-min-price" class="price-search-input" placeholder="От ₽" min="0" oninput="renderCaseSkinPicker('create')">
+                  <input type="number" id="case-picker-max-price" class="price-search-input" placeholder="До ₽" min="0" oninput="renderCaseSkinPicker('create')">
+                  <select id="case-picker-sort" onchange="renderCaseSkinPicker('create')">
+                    <option value="price-desc">Сначала дорогие</option>
+                    <option value="price-asc">Сначала дешёвые</option>
+                    <option value="rarity-desc">По редкости (высшие)</option>
+                    <option value="rarity-asc">По редкости (низшие)</option>
+                  </select>
+                  <button type="button" class="secondary-btn" onclick="resetCaseSkinPicker('create')">Сброс</button>
+                  <button type="button" class="secondary-btn" onclick="selectFilteredCaseSkins('create', true)">Выбрать найденные</button>
+                  <button type="button" class="secondary-btn" onclick="selectFilteredCaseSkins('create', false)">Снять выбор</button>
+                </div>
+                <div class="hint-text" style="margin-bottom:8px;">Выбрано скинов: <b id="case-picker-selected-count">0</b> (показано: <b id="case-picker-shown-count">0</b>)</div>
+                <div id="admin-case-cards-selector" class="case-skin-picker-grid"></div>
                 <div class="form-row">
                   <button class="primary-btn" onclick="adminAddCase()">+ Создать кейс</button>
                 </div>
@@ -538,7 +545,23 @@
                     <select id="edit-case-category" onchange="updateEditCasePreview()"></select>
                     <input type="text" id="edit-case-img" placeholder="URL обложки" oninput="updateEditCasePreview()">
                   </div>
-                  <div id="admin-edit-case-cards-selector" class="checkbox-grid" onchange="updateEditCasePreview()"></div>
+                  <div class="case-skin-picker-toolbar">
+                    <input type="text" id="edit-case-picker-search" placeholder="Поиск по оружию или скину..." oninput="renderCaseSkinPicker('edit')">
+                    <select id="edit-case-picker-rarity" onchange="renderCaseSkinPicker('edit')"></select>
+                    <input type="number" id="edit-case-picker-min-price" class="price-search-input" placeholder="От ₽" min="0" oninput="renderCaseSkinPicker('edit')">
+                    <input type="number" id="edit-case-picker-max-price" class="price-search-input" placeholder="До ₽" min="0" oninput="renderCaseSkinPicker('edit')">
+                    <select id="edit-case-picker-sort" onchange="renderCaseSkinPicker('edit')">
+                      <option value="price-desc">Сначала дорогие</option>
+                      <option value="price-asc">Сначала дешёвые</option>
+                      <option value="rarity-desc">По редкости (высшие)</option>
+                      <option value="rarity-asc">По редкости (низшие)</option>
+                    </select>
+                    <button type="button" class="secondary-btn" onclick="resetCaseSkinPicker('edit')">Сброс</button>
+                    <button type="button" class="secondary-btn" onclick="selectFilteredCaseSkins('edit', true)">Выбрать найденные</button>
+                    <button type="button" class="secondary-btn" onclick="selectFilteredCaseSkins('edit', false)">Снять выбор</button>
+                  </div>
+                  <div class="hint-text" style="margin-bottom:8px;">Выбрано скинов: <b id="edit-case-picker-selected-count">0</b> (показано: <b id="edit-case-picker-shown-count">0</b>)</div>
+                  <div id="admin-edit-case-cards-selector" class="case-skin-picker-grid"></div>
                   <div class="form-row">
                     <button class="primary-btn" onclick="saveEditedCase()">Сохранить кейс</button>
                     <button class="secondary-btn" style="color:#f87171;" onclick="deleteEditingCase()">Удалить кейс</button>
