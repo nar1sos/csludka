@@ -419,10 +419,10 @@ function createUpgradeSquareTileHTML(card, edition = 'normal', wearCode = 'FN', 
   `;
 }
 
-function appendEmptyUpgradeSlots(container, itemCount, minRows = 3) {
+function appendEmptyUpgradeSlots(container, itemCount, minRows = 4, minTileWidth = 104, gap = 8) {
   if (!container) return;
-  const width = container.getBoundingClientRect().width;
-  const cols = width ? Math.max(2, Math.floor((width + 10) / 122)) : 4;
+  const width = container.clientWidth || container.getBoundingClientRect().width;
+  const cols = width > 0 ? Math.max(2, Math.floor((width + gap) / (minTileWidth + gap))) : 4;
   const totalSlots = Math.max(minRows, Math.ceil(itemCount / cols)) * cols;
   const emptyCount = Math.max(0, totalSlots - itemCount);
   for (let i = 0; i < emptyCount; i++) {
@@ -883,6 +883,7 @@ function renderUpgradeMyInventory() {
     });
     if (d.firstElementChild) grid.appendChild(d.firstElementChild);
   });
+  appendEmptyUpgradeSlots(grid, sorted.length, 4, 104, 8);
 }
 
 function formatRubPrice(val) {
@@ -981,10 +982,6 @@ function renderUpgradeTargets() {
 
   const grid = document.getElementById('upgrade-target-cards');
   grid.innerHTML = '';
-  if (sorted.length === 0) {
-    grid.innerHTML = `<div class="hint-text" style="grid-column:1/-1;text-align:center;padding:18px;">По цене или запросу цели не найдены</div>`;
-    return;
-  }
   sorted.forEach(t => {
     const sel = t.card.id === upgSelectedTargetId && t.edition === upgSelectedTargetEdition && t.wear === upgSelectedTargetWear;
     const d = document.createElement('div');
@@ -996,6 +993,7 @@ function renderUpgradeTargets() {
     });
     if (d.firstElementChild) grid.appendChild(d.firstElementChild);
   });
+  appendEmptyUpgradeSlots(grid, sorted.length, 4, 156, 12);
 }
 
 function selectUpgradeSource(uid) {
@@ -2109,3 +2107,155 @@ renderNewRarityColorInputs();
 renderCasesList();
 if (isBrandNewPlayer) openStartBalanceModal();
 if (!hasLocalCatalogEdits) syncCatalogFromCloud(false);
+
+
+// === МАССОВЫЙ ИМПОРТ ВСЕХ СКИНОВ CS2 ИЗ API ===
+async function importAllCS2SkinsFromAPI() {
+  const btn = document.getElementById('bulk-import-cs2-btn');
+  const statusEl = document.getElementById('bulk-import-status');
+  const limit = Math.max(0, Number(document.getElementById('bulk-import-limit')?.value) || 0);
+  const usdRate = Math.max(1, Number(document.getElementById('bulk-import-rate')?.value) || 95);
+
+  if (btn) btn.disabled = true;
+  if (statusEl) {
+    statusEl.style.color = '#f5b915';
+    statusEl.textContent = '1/3 Загружаем базу скинов CS2 (картинки и названия)...';
+  }
+
+  const rarityMap = {
+    rarity_common_weapon: 'industrial',
+    rarity_uncommon_weapon: 'industrial',
+    rarity_rare_weapon: 'milspec',
+    rarity_mythical_weapon: 'restricted',
+    rarity_legendary_weapon: 'classified',
+    rarity_ancient_weapon: 'covert',
+    rarity_contraband_weapon: 'covert'
+  };
+
+  const fallbackUsdByRarity = {
+    industrial: 0.35,
+    milspec: 1.2,
+    restricted: 5.5,
+    classified: 24.0,
+    covert: 95.0
+  };
+
+  try {
+    const [ruRes, enRes] = await Promise.all([
+      fetch('https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/ru/skins.json'),
+      fetch('https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/skins.json')
+    ]);
+    if (!ruRes.ok || !enRes.ok) throw new Error('Не удалось скачать базу скинов');
+
+    const skinsRu = await ruRes.json();
+    const skinsEnList = await enRes.json();
+    const enById = new Map(skinsEnList.map(x => [x.id, x]));
+
+    if (statusEl) statusEl.textContent = '2/3 Подгружаем рыночные цены...';
+    let pricesData = {};
+    try {
+      const pRes = await fetch('https://prices.csgotrader.app/latest/prices_v6.json');
+      if (pRes.ok) pricesData = await pRes.json();
+    } catch (_) {}
+
+    if (statusEl) statusEl.textContent = '3/3 Обрабатываем и добавляем скины...';
+
+    const validRarIds = new Set(state.rarities.map(r => r.id));
+    const highestRarId = state.rarities[0]?.id || 'covert';
+    const lowestRarId = state.rarities[state.rarities.length - 1]?.id || 'industrial';
+
+    const existingTitles = new Set(state.cards.map(c => formatSkinTitle(c).toLowerCase()));
+    let addedCount = 0;
+
+    for (const item of skinsRu) {
+      if (limit > 0 && addedCount >= limit) break;
+      if (!item || !item.image || !item.name) continue;
+
+      const enItem = enById.get(item.id);
+      const enName = enItem?.name || '';
+      const fullRu = item.name.trim();
+
+      let weapon = '';
+      let skinName = '';
+      if (fullRu.includes(' | ')) {
+        const parts = fullRu.split(' | ');
+        weapon = parts[0].trim();
+        skinName = parts.slice(1).join(' | ').trim();
+      } else {
+        continue;
+      }
+
+      const titleKey = `${weapon} | ${skinName}`.toLowerCase();
+      if (existingTitles.has(titleKey)) continue;
+
+      const rawRarId = item.rarity?.id || '';
+      const isKnifeOrGlove = fullRu.includes('★');
+      let mappedRar = isKnifeOrGlove ? highestRarId : (rarityMap[rawRarId] || lowestRarId);
+      if (!validRarIds.has(mappedRar)) {
+        mappedRar = isKnifeOrGlove ? highestRarId : lowestRarId;
+      }
+
+      let baseFnUsd = 0;
+      const wearDivisors = [
+        [' (Factory New)', 1.0],
+        [' (Minimal Wear)', 0.82],
+        [' (Field-Tested)', 0.71],
+        [' (Well-Worn)', 0.57],
+        [' (Battle-Scarred)', 0.46],
+        ['', 0.75]
+      ];
+      for (const [suffix, div] of wearDivisors) {
+        const entry = pricesData[enName + suffix];
+        if (entry) {
+          const usd = entry.steam?.last_7d || entry.steam?.last_30d || entry.buff163?.starting_at?.price || 0;
+          if (usd > 0) {
+            baseFnUsd = Number(usd) / div;
+            break;
+          }
+        }
+      }
+
+      if (baseFnUsd <= 0) {
+        baseFnUsd = isKnifeOrGlove ? 320 : (fallbackUsdByRarity[mappedRar] || 2.5);
+      }
+
+      const priceRub = Math.max(15, Math.round(baseFnUsd * usdRate));
+
+      state.cards.push({
+        id: 'cs2_' + (item.id || Date.now() + '_' + addedCount),
+        weapon,
+        name: skinName,
+        rarity: mappedRar,
+        price: priceRub,
+        hasStatTrak: !isKnifeOrGlove || Math.random() < 0.5,
+        hasSouvenir: Boolean(item.souvenir),
+        img: item.image
+      });
+
+      existingTitles.add(titleKey);
+      addedCount++;
+    }
+
+    saveState(true);
+    renderAdminUI();
+    if (statusEl) {
+      statusEl.style.color = '#4ade80';
+      statusEl.textContent = `Готово! Добавлено ${addedCount} скинов. Нажми «☁ Залить всё в облако», если нужно сохранить в JSONBin.`;
+    }
+    SoundFX.win(true);
+  } catch (err) {
+    console.error(err);
+    if (statusEl) {
+      statusEl.style.color = '#f87171';
+      statusEl.textContent = 'Ошибка импорта: ' + err.message;
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+window.addEventListener('resize', () => {
+  if (document.getElementById('tab-upgrade')?.classList.contains('active')) {
+    renderUpgradeUI();
+  }
+});
