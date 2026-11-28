@@ -2152,6 +2152,122 @@ async function fetchJsonWithFallback(urls) {
   throw lastErr || new Error('Все источники недоступны');
 }
 
+
+// === ЗАГРУЗКА СТАНДАРТНЫХ РЕДКОСТЕЙ CS2 + СИНХРОНИЗАЦИЯ РЕДКОСТЕЙ СКИНОВ ===
+function loadStandardCS2Rarities() {
+  const cs2Rarities = [
+    { id: 'contraband', name: 'Контрабанда', colors: ['#f5b915', '#e4ae26'], caseWeight: 1, packWeight: 1, effect: 'none' },
+    { id: 'covert', name: 'Тайное', colors: ['#eb4b4b', '#d32f2f'], caseWeight: 4, packWeight: 4, effect: 'none' },
+    { id: 'classified', name: 'Засекреченное', colors: ['#d32ce6', '#a819ba'], caseWeight: 10, packWeight: 10, effect: 'none' },
+    { id: 'restricted', name: 'Запрещённое', colors: ['#8847ff', '#6528e0'], caseWeight: 22, packWeight: 22, effect: 'none' },
+    { id: 'milspec', name: 'Армейское', colors: ['#4b69ff', '#2b47d9'], caseWeight: 64, packWeight: 64, effect: 'none' },
+    { id: 'industrial', name: 'Промышленное', colors: ['#5e98d9', '#3b73b3'], caseWeight: 120, packWeight: 120, effect: 'none' },
+    { id: 'consumer', name: 'Ширпотреб', colors: ['#b0c3d9', '#879cb5'], caseWeight: 200, packWeight: 200, effect: 'none' }
+  ];
+
+  // Сохраняем существующие веса, если пользователь уже менял какие-то из этих редкостей
+  const oldById = new Map((state.rarities || []).map(r => [r.id, r]));
+  state.rarities = cs2Rarities.map(def => {
+    const prev = oldById.get(def.id);
+    if (!prev) return { ...def };
+    return {
+      ...def,
+      caseWeight: typeof prev.caseWeight === 'number' ? prev.caseWeight : def.caseWeight,
+      packWeight: typeof prev.packWeight === 'number' ? prev.packWeight : def.packWeight,
+      effect: prev.effect || def.effect
+    };
+  });
+
+  // Перепривязываем карточки, если их rarity не совпадает с новыми id редкостей
+  const validIds = new Set(state.rarities.map(r => r.id));
+  const nameToId = new Map([
+    ['контрабанда', 'contraband'],
+    ['contraband', 'contraband'],
+    ['тайное', 'covert'],
+    ['covert', 'covert'],
+    ['засекреченное', 'classified'],
+    ['classified', 'classified'],
+    ['запрещённое', 'restricted'],
+    ['запрещенное', 'restricted'],
+    ['restricted', 'restricted'],
+    ['армейское', 'milspec'],
+    ['mil-spec', 'milspec'],
+    ['milspec', 'milspec'],
+    ['промышленное', 'industrial'],
+    ['industrial', 'industrial'],
+    ['ширпотреб', 'consumer'],
+    ['consumer', 'consumer']
+  ]);
+
+  state.cards.forEach(card => {
+    if (!validIds.has(card.rarity)) {
+      const mapped = nameToId.get(String(card.rarity || '').toLowerCase());
+      card.rarity = mapped && validIds.has(mapped) ? mapped : 'milspec';
+    }
+  });
+
+  saveState(true);
+  renderAdminUI();
+  renderAll();
+  SoundFX.win(false);
+}
+
+function resolveCS2RarityId(item, isKnifeOrGlove) {
+  const rarList = state.rarities || [];
+  const validSet = new Set(rarList.map(r => r.id));
+  const rawApiRar = String(item?.rarity?.id || item?.rarity?.name || '').toLowerCase();
+
+  // Определяем целевой ключ редкости CS2
+  let targetKey = 'milspec';
+  if (isKnifeOrGlove || rawApiRar.includes('contraband') || rawApiRar.includes('extraordinary')) {
+    targetKey = 'covert';
+  } else if (rawApiRar.includes('ancient') || rawApiRar.includes('covert')) {
+    targetKey = 'covert';
+  } else if (rawApiRar.includes('legendary') || rawApiRar.includes('classified')) {
+    targetKey = 'classified';
+  } else if (rawApiRar.includes('mythical') || rawApiRar.includes('restricted')) {
+    targetKey = 'restricted';
+  } else if (rawApiRar.includes('rare') || rawApiRar.includes('mil-spec') || rawApiRar.includes('milspec')) {
+    targetKey = 'milspec';
+  } else if (rawApiRar.includes('uncommon') || rawApiRar.includes('industrial')) {
+    targetKey = 'industrial';
+  } else if (rawApiRar.includes('common') || rawApiRar.includes('consumer')) {
+    targetKey = 'consumer';
+  }
+
+  // Если такой id уже есть в state.rarities — используем его
+  if (validSet.has(targetKey)) return targetKey;
+
+  // Иначе ищем подходящую редкость по названию в state.rarities
+  const ruLabels = {
+    contraband: ['контрабанд'],
+    covert: ['тайн', 'красн'],
+    classified: ['засекреч', 'розов'],
+    restricted: ['запрещ', 'фиолет'],
+    milspec: ['армейск', 'син'],
+    industrial: ['промышл', 'голуб'],
+    consumer: ['ширпотреб', 'сер']
+  };
+  const needles = ruLabels[targetKey] || [];
+  for (const r of rarList) {
+    const rName = String(r.name || '').toLowerCase();
+    if (needles.some(n => rName.includes(n))) {
+      return r.id;
+    }
+  }
+
+  // Если редкости названы иначе (например, кастомные тиры) — распределяем пропорционально позиции в списке rarList
+  if (rarList.length > 0) {
+    const order = ['contraband', 'covert', 'classified', 'restricted', 'milspec', 'industrial', 'consumer'];
+    const pos = order.indexOf(targetKey);
+    const ratio = pos >= 0 ? pos / (order.length - 1) : 0.6;
+    const idx = Math.min(rarList.length - 1, Math.max(0, Math.round(ratio * (rarList.length - 1))));
+    return rarList[idx].id;
+  }
+
+  return 'milspec';
+}
+
 async function importAllCS2SkinsFromAPI() {
   const btn = document.getElementById('bulk-import-cs2-btn');
   const statusEl = document.getElementById('bulk-import-status');
@@ -2164,22 +2280,14 @@ async function importAllCS2SkinsFromAPI() {
     statusEl.textContent = '1/3 Загружаем базу скинов CS2...';
   }
 
-  const rarityMap = {
-    rarity_common_weapon: 'industrial',
-    rarity_uncommon_weapon: 'industrial',
-    rarity_rare_weapon: 'milspec',
-    rarity_mythical_weapon: 'restricted',
-    rarity_legendary_weapon: 'classified',
-    rarity_ancient_weapon: 'covert',
-    rarity_contraband_weapon: 'covert'
-  };
-
   const fallbackUsdByRarity = {
+    consumer: 0.12,
     industrial: 0.35,
     milspec: 1.2,
     restricted: 5.5,
     classified: 24.0,
-    covert: 95.0
+    covert: 95.0,
+    contraband: 450.0
   };
 
   try {
@@ -2205,10 +2313,6 @@ async function importAllCS2SkinsFromAPI() {
 
     if (statusEl) statusEl.textContent = '3/3 Добавляем скины в каталог...';
 
-    const validRarIds = new Set(state.rarities.map(r => r.id));
-    const highestRarId = state.rarities[0]?.id || 'covert';
-    const lowestRarId = state.rarities[state.rarities.length - 1]?.id || 'industrial';
-
     const existingTitles = new Set(state.cards.map(c => formatSkinTitle(c).toLowerCase()));
     let addedCount = 0;
 
@@ -2231,12 +2335,8 @@ async function importAllCS2SkinsFromAPI() {
       const titleKey = `${weapon} | ${skinName}`.toLowerCase();
       if (existingTitles.has(titleKey)) continue;
 
-      const rawRarId = item.rarity?.id || '';
       const isKnifeOrGlove = fullName.includes('★') || /karambit|bayonet|m9|butterfly|flip|gut|falchion|shadow daggers|bowie|huntsman|navaja|stiletto|ursus|talon|classic knife|paracord|survival|nomad|skeleton|kukri|gloves|hand wraps/i.test(fullName);
-      let mappedRar = isKnifeOrGlove ? highestRarId : (rarityMap[rawRarId] || lowestRarId);
-      if (!validRarIds.has(mappedRar)) {
-        mappedRar = isKnifeOrGlove ? highestRarId : lowestRarId;
-      }
+      const mappedRar = resolveCS2RarityId(item, isKnifeOrGlove);
 
       let baseFnUsd = 0;
       const wearDivisors = [
