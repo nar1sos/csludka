@@ -315,7 +315,7 @@ function rollWearCode() {
 
 function rollEditionForSkin(card) {
   if (!card) return 'normal';
-  const canSouv = card.hasSouvenir === true;
+  const canSouv = false;
   const canSt = card.hasStatTrak === true;
 
   if (canSouv && canSt) {
@@ -335,7 +335,7 @@ function getSkinPrice(card, edition = 'normal', wearCode = 'FN') {
   const wearMult = Number(getWearObj(wearCode)?.priceMult ?? 1);
   let edMult = 1;
   if (edition === 'stattrak' && card.hasStatTrak === true) edMult = Number(state.statTrakMultiplier) || 1.8;
-  if (edition === 'souvenir' && card.hasSouvenir === true) edMult = Number(state.souvenirMultiplier) || 3.5;
+  if false edMult = Number(state.souvenirMultiplier) || 3.5;
   return Math.max(1, Math.round(base * wearMult * edMult));
 }
 
@@ -365,7 +365,7 @@ function sortItems(items, sortMode) {
 
 function createCardHTML(card, edition = 'normal', wearCode = 'FN', extraClass = '', clickAttr = '', actionBtnHTML = '', wrapAttr = '') {
   const rar = getRarityObj(card.rarity);
-  const safeEdition = (edition === 'souvenir' && card.hasSouvenir === true)
+  const safeEdition = false
     ? 'souvenir'
     : (edition === 'stattrak' && card.hasStatTrak === true)
       ? 'stattrak'
@@ -908,7 +908,7 @@ function resetUpgradePriceFilter() {
 
 function createSkinTileHTML(card, edition = 'normal', wearCode = 'FN', opts = {}) {
   const rar = getRarityObj(card.rarity);
-  edition = (edition === 'souvenir' && card.hasSouvenir === true)
+  edition = false
     ? 'souvenir'
     : (edition === 'stattrak' && card.hasStatTrak === true)
       ? 'stattrak'
@@ -2240,11 +2240,10 @@ function resolveCS2RarityId(item, isKnifeOrGlove) {
   const validSet = new Set(rarList.map(r => r.id));
   const rawApiRar = String(item?.rarity?.id || item?.rarity?.name || '').toLowerCase();
 
-  // Определяем целевой ключ редкости CS2
   let targetKey = 'milspec';
-  if (isKnifeOrGlove || rawApiRar.includes('contraband') || rawApiRar.includes('extraordinary')) {
-    targetKey = 'covert';
-  } else if (rawApiRar.includes('ancient') || rawApiRar.includes('covert')) {
+  if (rawApiRar.includes('contraband')) {
+    targetKey = validSet.has('contraband') ? 'contraband' : 'covert';
+  } else if (isKnifeOrGlove || rawApiRar.includes('extraordinary') || rawApiRar.includes('ancient') || rawApiRar.includes('covert')) {
     targetKey = 'covert';
   } else if (rawApiRar.includes('legendary') || rawApiRar.includes('classified')) {
     targetKey = 'classified';
@@ -2258,10 +2257,8 @@ function resolveCS2RarityId(item, isKnifeOrGlove) {
     targetKey = 'consumer';
   }
 
-  // Если такой id уже есть в state.rarities — используем его
   if (validSet.has(targetKey)) return targetKey;
 
-  // Иначе ищем подходящую редкость по названию в state.rarities
   const ruLabels = {
     contraband: ['контрабанд'],
     covert: ['тайн', 'красн'],
@@ -2279,7 +2276,6 @@ function resolveCS2RarityId(item, isKnifeOrGlove) {
     }
   }
 
-  // Если редкости названы иначе (например, кастомные тиры) — распределяем пропорционально позиции в списке rarList
   if (rarList.length > 0) {
     const order = ['contraband', 'covert', 'classified', 'restricted', 'milspec', 'industrial', 'consumer'];
     const pos = order.indexOf(targetKey);
@@ -2303,18 +2299,29 @@ async function importAllCS2SkinsFromAPI() {
     statusEl.textContent = '1/3 Загружаем базу скинов CS2...';
   }
 
+  // Адекватные базовые цены (в USD за FN) по редкостям, если в прайсе нет цены или она кривая
   const fallbackUsdByRarity = {
-    consumer: 0.12,
-    industrial: 0.35,
-    milspec: 1.2,
-    restricted: 5.5,
-    classified: 24.0,
-    covert: 95.0,
-    contraband: 450.0
+    consumer: 0.08,
+    industrial: 0.25,
+    milspec: 0.9,
+    restricted: 4.0,
+    classified: 18.0,
+    covert: 75.0,
+    contraband: 400.0
+  };
+
+  // Потолок цены (в USD за FN) по редкости, чтобы случайные аномалии/бусты в прайсах не делали ширп по 20к
+  const maxUsdByRarity = {
+    consumer: 5,
+    industrial: 25,
+    milspec: 120,
+    restricted: 450,
+    classified: 1500,
+    covert: 5000,
+    contraband: 15000
   };
 
   try {
-    // В ByMykel CSGO-API стабильно отдаются en и zh-CN, а ru может возвращать 404
     const skinsData = await fetchJsonWithFallback([
       'https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/skins.json',
       'https://cdn.jsdelivr.net/gh/ByMykel/CSGO-API@main/public/api/en/skins.json'
@@ -2334,13 +2341,14 @@ async function importAllCS2SkinsFromAPI() {
       pricesData = {};
     }
 
-    if (statusEl) statusEl.textContent = '3/3 Добавляем скины в каталог...';
+    if (statusEl) statusEl.textContent = '3/3 Обновляем и добавляем скины в каталог...';
 
-    const existingTitles = new Set(state.cards.map(c => formatSkinTitle(c).toLowerCase()));
+    const existingByTitle = new Map(state.cards.map(c => [formatSkinTitle(c).toLowerCase(), c]));
     let addedCount = 0;
+    let updatedCount = 0;
 
     for (const item of skinsList) {
-      if (limit > 0 && addedCount >= limit) break;
+      if (limit > 0 && (addedCount + updatedCount) >= limit) break;
       if (!item || !item.image || !item.name) continue;
 
       const fullName = String(item.name).trim();
@@ -2356,24 +2364,22 @@ async function importAllCS2SkinsFromAPI() {
       }
 
       const titleKey = `${weapon} | ${skinName}`.toLowerCase();
-      if (existingTitles.has(titleKey)) continue;
-
       const isKnifeOrGlove = fullName.includes('★') || /karambit|bayonet|m9|butterfly|flip|gut|falchion|shadow daggers|bowie|huntsman|navaja|stiletto|ursus|talon|classic knife|paracord|survival|nomad|skeleton|kukri|gloves|hand wraps/i.test(fullName);
       const mappedRar = resolveCS2RarityId(item, isKnifeOrGlove);
 
       let baseFnUsd = 0;
       const wearDivisors = [
         [' (Factory New)', 1.0],
-        [' (Minimal Wear)', 0.82],
-        [' (Field-Tested)', 0.71],
-        [' (Well-Worn)', 0.57],
-        [' (Battle-Scarred)', 0.46],
+        [' (Minimal Wear)', 0.85],
+        [' (Field-Tested)', 0.72],
+        [' (Well-Worn)', 0.58],
+        [' (Battle-Scarred)', 0.48],
         ['', 0.75]
       ];
       for (const [suffix, div] of wearDivisors) {
         const entry = pricesData[fullName + suffix];
         if (entry) {
-          const usd = entry.steam?.last_7d || entry.steam?.last_30d || entry.buff163?.starting_at?.price || 0;
+          const usd = entry.steam?.last_30d || entry.steam?.last_7d || entry.buff163?.starting_at?.price || 0;
           if (usd > 0) {
             baseFnUsd = Number(usd) / div;
             break;
@@ -2381,36 +2387,58 @@ async function importAllCS2SkinsFromAPI() {
         }
       }
 
+      const fallbackUsd = isKnifeOrGlove ? 260 : (fallbackUsdByRarity[mappedRar] || 2.0);
       if (baseFnUsd <= 0) {
-        baseFnUsd = isKnifeOrGlove ? 320 : (fallbackUsdByRarity[mappedRar] || 2.5);
+        baseFnUsd = fallbackUsd;
+      } else {
+        const capUsd = isKnifeOrGlove ? 6000 : (maxUsdByRarity[mappedRar] || 500);
+        if (baseFnUsd > capUsd) baseFnUsd = fallbackUsd;
       }
 
-      const priceRub = Math.max(15, Math.round(baseFnUsd * usdRate));
+      const priceRub = Math.max(10, Math.round(baseFnUsd * usdRate));
+      const hasSt = Boolean(item.stattrak);
 
-      state.cards.push({
-        id: 'cs2_' + (item.id || (Date.now() + '_' + addedCount)),
-        weapon,
-        name: skinName,
-        rarity: mappedRar,
-        price: priceRub,
-        hasStatTrak: Boolean(item.stattrak),
-        hasSouvenir: !isKnifeOrGlove && Boolean(
-          item.souvenir === true ||
-          (Array.isArray(item.crates) && item.crates.some(cr => /souvenir/i.test(String(cr?.name || cr?.id || cr || '')))) ||
-          (Array.isArray(item.collections) && item.collections.some(col => /souvenir/i.test(String(col?.name || col?.id || col || ''))))
-        ),
-        img: item.image
+      const existingCard = existingByTitle.get(titleKey);
+      if (existingCard) {
+        existingCard.weapon = weapon;
+        existingCard.name = skinName;
+        existingCard.rarity = mappedRar;
+        existingCard.price = priceRub;
+        existingCard.hasStatTrak = hasSt;
+        existingCard.hasSouvenir = false;
+        existingCard.img = item.image;
+        updatedCount++;
+      } else {
+        const newCard = {
+          id: 'cs2_' + (item.id || (Date.now() + '_' + addedCount)),
+          weapon,
+          name: skinName,
+          rarity: mappedRar,
+          price: priceRub,
+          hasStatTrak: hasSt,
+          hasSouvenir: false,
+          img: item.image
+        };
+        state.cards.push(newCard);
+        existingByTitle.set(titleKey, newCard);
+        addedCount++;
+      }
+    }
+
+    // Также убираем сувенирные метки со всех существующих карточек и предметов инвентаря
+    state.cards.forEach(c => { c.hasSouvenir = false; });
+    if (Array.isArray(state.inventory)) {
+      state.inventory.forEach(inv => {
+        if (inv && inv.edition === 'souvenir') inv.edition = 'normal';
       });
-
-      existingTitles.add(titleKey);
-      addedCount++;
     }
 
     saveState(true);
     renderAdminUI();
+    renderAll();
     if (statusEl) {
       statusEl.style.color = '#4ade80';
-      statusEl.textContent = `Готово! Добавлено ${addedCount} скинов. Нажми «☁ Залить всё в облако», если нужно сохранить в JSONBin.`;
+      statusEl.textContent = `Готово! Добавлено: ${addedCount}, обновлено: ${updatedCount} (сувенирные отключены, StatTrak сохранён).`;
     }
     SoundFX.win(true);
   } catch (err) {
