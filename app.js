@@ -315,8 +315,8 @@ function rollWearCode() {
 
 function rollEditionForSkin(card) {
   if (!card) return 'normal';
-  const canSouv = Boolean(card.hasSouvenir);
-  const canSt = Boolean(card.hasStatTrak);
+  const canSouv = card.hasSouvenir === true;
+  const canSt = card.hasStatTrak === true;
 
   if (canSouv && canSt) {
     const roll = Math.random();
@@ -334,8 +334,8 @@ function getSkinPrice(card, edition = 'normal', wearCode = 'FN') {
   const base = Number(card.price || 0);
   const wearMult = Number(getWearObj(wearCode)?.priceMult ?? 1);
   let edMult = 1;
-  if (edition === 'stattrak') edMult = Number(state.statTrakMultiplier) || 1.8;
-  if (edition === 'souvenir') edMult = Number(state.souvenirMultiplier) || 3.5;
+  if (edition === 'stattrak' && card.hasStatTrak === true) edMult = Number(state.statTrakMultiplier) || 1.8;
+  if (edition === 'souvenir' && card.hasSouvenir === true) edMult = Number(state.souvenirMultiplier) || 3.5;
   return Math.max(1, Math.round(base * wearMult * edMult));
 }
 
@@ -365,14 +365,19 @@ function sortItems(items, sortMode) {
 
 function createCardHTML(card, edition = 'normal', wearCode = 'FN', extraClass = '', clickAttr = '', actionBtnHTML = '', wrapAttr = '') {
   const rar = getRarityObj(card.rarity);
-  const price = getSkinPrice(card, edition, wearCode);
+  const safeEdition = (edition === 'souvenir' && card.hasSouvenir === true)
+    ? 'souvenir'
+    : (edition === 'stattrak' && card.hasStatTrak === true)
+      ? 'stattrak'
+      : 'normal';
+  const price = getSkinPrice(card, safeEdition, wearCode);
   const effectClass = rar.effect && rar.effect !== 'none' ? `effect-${rar.effect}` : '';
-  const edClass = edition === 'souvenir' ? 'is-souvenir' : edition === 'stattrak' ? 'is-stattrak' : '';
+  const edClass = safeEdition === 'souvenir' ? 'is-souvenir' : safeEdition === 'stattrak' ? 'is-stattrak' : '';
   const gradCSS = buildRarityGradientCSS(rar);
 
   const badges = [];
-  if (edition === 'stattrak') badges.push('<span class="st-pill">ST™</span>');
-  if (edition === 'souvenir') badges.push('<span class="souv-pill">★ SOUVENIR</span>');
+  if (safeEdition === 'stattrak') badges.push('<span class="st-pill">ST™</span>');
+  if (safeEdition === 'souvenir') badges.push('<span class="souv-pill">★ SOUVENIR</span>');
 
   return `
     <div class="card-wrap" ${wrapAttr}>
@@ -903,6 +908,11 @@ function resetUpgradePriceFilter() {
 
 function createSkinTileHTML(card, edition = 'normal', wearCode = 'FN', opts = {}) {
   const rar = getRarityObj(card.rarity);
+  edition = (edition === 'souvenir' && card.hasSouvenir === true)
+    ? 'souvenir'
+    : (edition === 'stattrak' && card.hasStatTrak === true)
+      ? 'stattrak'
+      : 'normal';
   const price = getSkinPrice(card, edition, wearCode);
   const gradCSS = buildRarityGradientCSS(rar);
   const variantClass = opts.variantClass || 'upg-target-tile';
@@ -1966,6 +1976,21 @@ function adminDeleteCard(id) {
   saveState(true); renderAdminUI();
 }
 
+function adminDeleteAllCards() {
+  if (!state.cards.length) return;
+  if (!confirm(`Удалить все скины из каталога (${state.cards.length} шт.)?`)) return;
+  editingCardId = null;
+  const editPanel = document.getElementById('admin-edit-card-panel');
+  if (editPanel) editPanel.classList.add('hidden');
+  state.cards = [];
+  state.cases.forEach(c => {
+    if (Array.isArray(c.cardIds)) c.cardIds = [];
+  });
+  SoundFX.click();
+  saveState(true);
+  renderAdminUI();
+}
+
 function updateCasePreview() {
   const box = document.getElementById('case-creator-preview');
   if (!box) return;
@@ -2246,7 +2271,11 @@ async function importAllCS2SkinsFromAPI() {
         rarity: mappedRar,
         price: priceRub,
         hasStatTrak: Boolean(item.stattrak),
-        hasSouvenir: Boolean(item.souvenir),
+        hasSouvenir: !isKnifeOrGlove && Boolean(
+          item.souvenir === true ||
+          (Array.isArray(item.crates) && item.crates.some(cr => /souvenir/i.test(String(cr?.name || cr?.id || cr || '')))) ||
+          (Array.isArray(item.collections) && item.collections.some(col => /souvenir/i.test(String(col?.name || col?.id || col || ''))))
+        ),
         img: item.image
       });
 
