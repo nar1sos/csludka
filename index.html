@@ -669,6 +669,25 @@
                 <div id="edit-card-preview" class="creator-preview-box"></div>
               </div>
             </div>
+                        <div id="admin-bulk-price-bar" class="bulk-price-toolbar">
+              <div class="bulk-price-info">
+                <label class="bulk-select-all-label">
+                  <input type="checkbox" id="admin-select-all-cards-cb" onchange="toggleSelectAllAdminCards(this.checked)">
+                  <span>Выбрать все</span>
+                </label>
+                <span>Выбрано: <b id="admin-selected-cards-count">0</b></span>
+                <button type="button" class="secondary-btn" onclick="clearSelectedAdminCards()">Снять выбор</button>
+              </div>
+              <div class="bulk-price-controls">
+                <select id="admin-bulk-price-mode">
+                  <option value="set">Задать цену (₽)</option>
+                  <option value="mult">Умножить на (×)</option>
+                  <option value="add">Прибавить / убавить (±₽)</option>
+                </select>
+                <input type="number" id="admin-bulk-price-value" step="any" placeholder="Например: 250 или 1.2">
+                <button type="button" class="primary-btn" onclick="applyBulkPriceToSelectedCards()">💰 Применить цену</button>
+              </div>
+            </div>
             <div id="admin-all-cards" class="cards-grid small-grid"></div>
           </div>
         </div>
