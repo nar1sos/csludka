@@ -1786,9 +1786,8 @@ function renderAdminUI() {
     </div>
   `).join('');
 
-  document.getElementById('admin-case-cards-selector').innerHTML = state.cards.map(c => `
-    <label style="display:flex;align-items:center;gap:6px;font-size:12px;"><input type="checkbox" class="case-card-cb" value="${c.id}"> ${formatSkinTitle(c)}</label>
-  `).join('');
+  renderCaseSkinPicker('create');
+  if (editingCaseId) renderCaseSkinPicker('edit');
 
   renderAdminCasesList();
   updateCasePreview();
@@ -2014,173 +2013,129 @@ function adminDeleteAllCards() {
   renderAdminUI();
 }
 
-function buildCaseFromPrompt() {
-  const promptEl = document.getElementById('ai-case-prompt');
-  const priceInputEl = document.getElementById('ai-case-custom-price');
-  const statusEl = document.getElementById('ai-case-status');
-  const rawPrompt = (promptEl?.value || '').trim();
+let createCaseSelectedIds = new Set();
+let editCaseSelectedIds = new Set();
 
-  if (!rawPrompt) {
-    if (statusEl) {
-      statusEl.style.color = '#f87171';
-      statusEl.textContent = 'Напиши, какой кейс собрать (например: «Сделай красный кейс» или «Калаши и авики»).';
-    }
-    return;
+function populateCasePickerRaritySelect(mode) {
+  const selId = mode === 'edit' ? 'edit-case-picker-rarity' : 'case-picker-rarity';
+  const sel = document.getElementById(selId);
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = `<option value="all">Все редкости</option>` + (state.rarities || []).map(r =>
+    `<option value="${r.id}">${r.name}</option>`
+  ).join('');
+  if (prev && (prev === 'all' || (state.rarities || []).some(r => r.id === prev))) {
+    sel.value = prev;
   }
+}
 
-  if (!Array.isArray(state.cards) || state.cards.length === 0) {
-    if (statusEl) {
-      statusEl.style.color = '#f87171';
-      statusEl.textContent = 'Сначала добавь или загрузи скины в каталог.';
-    }
-    return;
-  }
+function getFilteredCasePickerSkins(mode) {
+  const prefix = mode === 'edit' ? 'edit-case-picker-' : 'case-picker-';
+  const searchQ = (document.getElementById(prefix + 'search')?.value || '').trim().toLowerCase();
+  const rarFilter = document.getElementById(prefix + 'rarity')?.value || 'all';
+  const rawMin = document.getElementById(prefix + 'min-price')?.value;
+  const rawMax = document.getElementById(prefix + 'max-price')?.value;
+  const minPrice = rawMin !== undefined && String(rawMin).trim() !== '' ? Number(rawMin) : null;
+  const maxPrice = rawMax !== undefined && String(rawMax).trim() !== '' ? Number(rawMax) : null;
+  const sortMode = document.getElementById(prefix + 'sort')?.value || 'price-desc';
 
-  const q = rawPrompt.toLowerCase();
-
-  // Собираем подходящие id редкостей из state.rarities по словам цвета/редкости
-  function findRarityIdsByHints(hints) {
-    const matched = new Set();
-    (state.rarities || []).forEach(r => {
-      const rid = String(r.id || '').toLowerCase();
-      const rname = String(r.name || '').toLowerCase();
-      if (hints.some(h => rid.includes(h) || rname.includes(h))) {
-        matched.add(r.id);
-      }
-    });
-    return matched;
-  }
-
-  const colorRules = [
-    { keys: ['красн', 'тайное', 'covert', 'red', 'кровав', 'алый'], rarHints: ['covert', 'тайн', 'красн'], title: 'Красный кейс' },
-    { keys: ['розов', 'засекреч', 'classified', 'pink', 'малинов'], rarHints: ['classified', 'засекреч', 'розов'], title: 'Розовый кейс' },
-    { keys: ['фиолет', 'запрещ', 'restricted', 'purple', 'сиренев'], rarHints: ['restricted', 'запрещ', 'фиолет'], title: 'Фиолетовый кейс' },
-    { keys: ['син', 'армейск', 'milspec', 'mil-spec', 'blue'], rarHints: ['milspec', 'армейск', 'син'], title: 'Синий кейс' },
-    { keys: ['голуб', 'промышл', 'industrial', 'light blue', 'бирюз'], rarHints: ['industrial', 'промышл', 'голуб'], title: 'Голубой кейс' },
-    { keys: ['сер', 'ширп', 'consumer', 'white', 'grey', 'gray'], rarHints: ['consumer', 'ширп', 'сер'], title: 'Кейс ширпотреба' },
-    { keys: ['золот', 'контрабанд', 'contraband', 'gold', 'жёлт', 'желт'], rarHints: ['contraband', 'контрабанд', 'золот', 'желт'], title: 'Контрабандный кейс' }
-  ];
-
-  const weaponFilters = [
-    { keys: ['калаш', 'ak-47', 'ak47', 'ак-47', 'ак47'], test: c => /ak-?47|ак-?47/i.test(`${c.weapon || ''} ${c.name || ''}`) },
-    { keys: ['авик', 'awp', 'авп'], test: c => /\bawp\b|авп/i.test(`${c.weapon || ''} ${c.name || ''}`) },
-    { keys: ['эмка', 'm4', 'м4'], test: c => /m4a1|m4a4|м4/i.test(`${c.weapon || ''} ${c.name || ''}`) },
-    { keys: ['дигл', 'deagle', 'desert eagle'], test: c => /deagle|desert eagle/i.test(`${c.weapon || ''} ${c.name || ''}`) },
-    { keys: ['юсп', 'usp', 'usp-s'], test: c => /\busp\b|usp-s/i.test(`${c.weapon || ''} ${c.name || ''}`) },
-    { keys: ['нож', 'ножи', 'knife', 'knives', 'керамбит', 'бабочк', 'штык', 'коготь', 'тычков'], test: c => /★|karambit|bayonet|butterfly|flip|gut|falchion|shadow|bowie|huntsman|navaja|stiletto|ursus|talon|nomad|skeleton|kukri|knife/i.test(`${c.weapon || ''} ${c.name || ''}`) },
-    { keys: ['перчат', 'glove', 'gloves', 'обмотк'], test: c => /glove|wraps|перчат|обмотк/i.test(`${c.weapon || ''} ${c.name || ''}`) }
-  ];
-
-  let matchedColorRule = null;
-  let allowedRarityIds = new Set();
-  for (const rule of colorRules) {
-    if (rule.keys.some(k => q.includes(k))) {
-      matchedColorRule = rule;
-      allowedRarityIds = findRarityIdsByHints(rule.rarHints);
-      break;
-    }
-  }
-
-  const activeWeaponTests = weaponFilters.filter(wf => wf.keys.some(k => q.includes(k))).map(wf => wf.test);
-
-  // Проверяем лимит цены из текста запроса (например: "до 500", "дешевле 1000")
-  let maxSkinPriceFromPrompt = null;
-  const maxMatch = q.match(/(?:до|дешевле|макс(?:имум)?)\s*(\d+)/i);
-  if (maxMatch && maxMatch[1]) {
-    maxSkinPriceFromPrompt = Number(maxMatch[1]);
-  }
-
-  // Отдельные слова из запроса (исключаем служебные слова)
-  const stopWords = new Set(['сделай', 'собери', 'создай', 'кейс', 'скины', 'скинов', 'со', 'из', 'для', 'на', 'и', 'или', 'в', 'по', 'до', 'от', 'дешёвый', 'дешевый', 'дорогой', 'красный', 'розовый', 'фиолетовый', 'синий', 'голубой', 'серый', 'золотой', 'жёлтый', 'желтый']);
-  const customWords = q
-    .replace(/[^a-zа-яё0-9\-]+/gi, ' ')
-    .split(/\s+/)
-    .map(w => w.trim())
-    .filter(w => w.length >= 2 && !stopWords.has(w) && !/^\d+$/.test(w));
-
-  const hasExplicitFilter = Boolean(matchedColorRule) || activeWeaponTests.length > 0 || customWords.length > 0 || maxSkinPriceFromPrompt !== null;
-
-  let candidates = state.cards.filter(card => {
-    const fullText = `${card.weapon || ''} ${card.name || ''}`.toLowerCase();
+  let list = (state.cards || []).filter(card => {
+    if (!card) return false;
+    if (rarFilter !== 'all' && card.rarity !== rarFilter) return false;
     const price = Number(card.price) || 0;
-
-    if (maxSkinPriceFromPrompt !== null && price > maxSkinPriceFromPrompt) {
-      return false;
-    }
-    if (matchedColorRule && allowedRarityIds.size > 0 && !allowedRarityIds.has(card.rarity)) {
-      return false;
-    }
-    if (activeWeaponTests.length > 0 && !activeWeaponTests.some(fn => fn(card))) {
-      return false;
-    }
-    if (customWords.length > 0 && !customWords.some(w => fullText.includes(w))) {
-      return false;
+    if (minPrice !== null && Number.isFinite(minPrice) && price < minPrice) return false;
+    if (maxPrice !== null && Number.isFinite(maxPrice) && price > maxPrice) return false;
+    if (searchQ) {
+      const hay = `${card.weapon || ''} ${card.name || ''}`.toLowerCase();
+      if (!hay.includes(searchQ)) return false;
     }
     return true;
   });
 
-  // Если цвет/оружие/слово указаны, но строгое совпадение пустое — пробуем ослабить только текстовые слова, сохраняя цвет/оружие
-  if (candidates.length === 0 && (matchedColorRule || activeWeaponTests.length > 0)) {
-    candidates = state.cards.filter(card => {
-      const price = Number(card.price) || 0;
-      if (maxSkinPriceFromPrompt !== null && price > maxSkinPriceFromPrompt) return false;
-      if (matchedColorRule && allowedRarityIds.size > 0 && !allowedRarityIds.has(card.rarity)) return false;
-      if (activeWeaponTests.length > 0 && !activeWeaponTests.some(fn => fn(card))) return false;
-      return true;
-    });
-  }
+  return sortItems(list, sortMode);
+}
 
-  if (hasExplicitFilter && candidates.length === 0) {
-    if (statusEl) {
-      statusEl.style.color = '#f87171';
-      statusEl.textContent = 'Подходящих скинов по запросу не нашлось — попробуй уточнить или загрузи больше скинов.';
-    }
+function renderCaseSkinPicker(mode = 'create') {
+  const isEdit = mode === 'edit';
+  const selectedSet = isEdit ? editCaseSelectedIds : createCaseSelectedIds;
+  const grid = document.getElementById(isEdit ? 'admin-edit-case-cards-selector' : 'admin-case-cards-selector');
+  if (!grid) return;
+
+  populateCasePickerRaritySelect(mode);
+  const filtered = getFilteredCasePickerSkins(mode);
+
+  const selCountEl = document.getElementById(isEdit ? 'edit-case-picker-selected-count' : 'case-picker-selected-count');
+  const shownCountEl = document.getElementById(isEdit ? 'edit-case-picker-shown-count' : 'case-picker-shown-count');
+  if (selCountEl) selCountEl.textContent = String(selectedSet.size);
+  if (shownCountEl) shownCountEl.textContent = String(filtered.length);
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="hint-text" style="grid-column:1/-1;text-align:center;padding:16px;">По заданным фильтрам скины не найдены</div>`;
     return;
   }
 
-  // Сортируем кандидатов по релевантности / цене и берём до 14 штук БЕЗ подмешивания случайных скинов
-  if (/дешёв|дешев|бюджет|бомж/i.test(q)) {
-    candidates.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
-  } else if (/дорог|топ|лакшери|оверпрайс|жирн/i.test(q)) {
-    candidates.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
-  } else {
-    candidates.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
-  }
+  grid.innerHTML = filtered.map(card => {
+    const rar = getRarityObj(card.rarity);
+    const gradCSS = buildRarityGradientCSS(rar);
+    const checked = selectedSet.has(card.id);
+    const price = Number(card.price) || 0;
+    return `
+      <div class="case-picker-item ${checked ? 'is-checked' : ''}"
+           style="--rar-color:${rar?.color || '#4b69ff'};--rar-gradient:${gradCSS};"
+           onclick="toggleCasePickerSkin('${mode}', '${card.id}')">
+        <span class="case-picker-check-badge">✓</span>
+        <div class="case-picker-top">
+          <span class="case-picker-rar">${rar?.name || ''}</span>
+          <span class="case-picker-price">${formatRubPrice(price)}</span>
+        </div>
+        <img class="case-picker-img" loading="lazy" decoding="async" draggable="false"
+             src="${card.img}" alt="${formatSkinTitle(card)}"
+             onerror="this.src='https://placehold.co/320x200/181a20/ffffff?text=CS'">
+        <div class="case-picker-weapon">${card.weapon || 'Weapon'}</div>
+        <div class="case-picker-name">${card.name || 'Скин'}</div>
+      </div>
+    `;
+  }).join('');
+}
 
-  const picked = candidates.slice(0, 14);
-  const pickedIds = new Set(picked.map(c => c.id));
-
-  document.querySelectorAll('#admin-case-cards-selector .case-card-cb').forEach(cb => {
-    cb.checked = pickedIds.has(cb.value);
-  });
-
-  const nameInput = document.getElementById('new-case-name');
-  if (nameInput) {
-    if (matchedColorRule) {
-      nameInput.value = matchedColorRule.title;
-    } else if (!nameInput.value.trim()) {
-      nameInput.value = rawPrompt.length > 28 ? rawPrompt.slice(0, 28).trim() : rawPrompt;
-    }
-  }
-
-  const priceInput = document.getElementById('new-case-price');
-  const manualPrice = Number(priceInputEl?.value);
-  let calculatedPrice = 500;
-  if (Number.isFinite(manualPrice) && manualPrice > 0) {
-    calculatedPrice = Math.round(manualPrice);
-  } else if (picked.length > 0) {
-    const avg = picked.reduce((s, c) => s + (Number(c.price) || 100), 0) / picked.length;
-    calculatedPrice = Math.max(15, Math.round((avg * 0.65) / 5) * 5);
-  }
-  if (priceInput) priceInput.value = String(calculatedPrice);
-
-  updateCasePreview();
+function toggleCasePickerSkin(mode, cardId) {
   SoundFX.click();
+  const set = mode === 'edit' ? editCaseSelectedIds : createCaseSelectedIds;
+  if (set.has(cardId)) set.delete(cardId);
+  else set.add(cardId);
+  renderCaseSkinPicker(mode);
+  if (mode === 'edit') updateEditCasePreview();
+  else updateCasePreview();
+}
 
-  if (statusEl) {
-    statusEl.style.color = '#4ade80';
-    statusEl.textContent = `Отобрано ${picked.length} подходящих скинов, цена ${calculatedPrice} ₽. Добавь картинку (если нужно) и жми «+ Создать кейс».`;
+function resetCaseSkinPicker(mode) {
+  SoundFX.click();
+  const prefix = mode === 'edit' ? 'edit-case-picker-' : 'case-picker-';
+  const s = document.getElementById(prefix + 'search');
+  const r = document.getElementById(prefix + 'rarity');
+  const mn = document.getElementById(prefix + 'min-price');
+  const mx = document.getElementById(prefix + 'max-price');
+  const so = document.getElementById(prefix + 'sort');
+  if (s) s.value = '';
+  if (r) r.value = 'all';
+  if (mn) mn.value = '';
+  if (mx) mx.value = '';
+  if (so) so.value = 'price-desc';
+  renderCaseSkinPicker(mode);
+}
+
+function selectFilteredCaseSkins(mode, selectState) {
+  SoundFX.click();
+  const set = mode === 'edit' ? editCaseSelectedIds : createCaseSelectedIds;
+  if (!selectState) {
+    set.clear();
+  } else {
+    const filtered = getFilteredCasePickerSkins(mode);
+    filtered.forEach(c => set.add(c.id));
   }
+  renderCaseSkinPicker(mode);
+  if (mode === 'edit') updateEditCasePreview();
+  else updateCasePreview();
 }
 
 function updateCasePreview() {
@@ -2191,7 +2146,7 @@ function updateCasePreview() {
 
 function adminAddCase() {
   const name = document.getElementById('new-case-name').value.trim();
-  const cardIds = Array.from(document.querySelectorAll('.case-card-cb:checked')).map(cb => cb.value);
+  const cardIds = Array.from(createCaseSelectedIds).filter(id => Boolean(getCardById(id)));
   if (!name || !cardIds.length) return;
   state.cases.push({
     id: 'case_' + Date.now(),
@@ -2201,6 +2156,7 @@ function adminAddCase() {
     img: document.getElementById('new-case-img').value.trim() || 'https://placehold.co/320x180/181a20/ffffff?text=CASE',
     cardIds
   });
+  createCaseSelectedIds.clear();
   saveState(true); renderAdminUI(); renderCasesList();
 }
 
@@ -2230,10 +2186,8 @@ function openEditCasePanel(caseId) {
   document.getElementById('edit-case-img').value = c.img;
   document.getElementById('edit-case-category').innerHTML = state.caseCategories.map(cat => `<option value="${cat.id}">${cat.name}</option>`).join('');
   document.getElementById('edit-case-category').value = c.categoryId;
-  const set = new Set(c.cardIds);
-  document.getElementById('admin-edit-case-cards-selector').innerHTML = state.cards.map(sk => `
-    <label style="display:flex;align-items:center;gap:6px;font-size:12px;"><input type="checkbox" class="edit-case-card-cb" value="${sk.id}" ${set.has(sk.id) ? 'checked' : ''}> ${formatSkinTitle(sk)}</label>
-  `).join('');
+  editCaseSelectedIds = new Set((c.cardIds || []).filter(id => Boolean(getCardById(id))));
+  renderCaseSkinPicker('edit');
   updateEditCasePreview();
 }
 
@@ -2247,7 +2201,7 @@ function updateEditCasePreview() {
 function saveEditedCase() {
   const idx = state.cases.findIndex(x => x.id === editingCaseId);
   if (idx === -1) return;
-  const cardIds = Array.from(document.querySelectorAll('.edit-case-card-cb:checked')).map(cb => cb.value);
+  const cardIds = Array.from(editCaseSelectedIds).filter(id => Boolean(getCardById(id)));
   if (!cardIds.length) return;
   state.cases[idx] = {
     ...state.cases[idx],
