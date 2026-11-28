@@ -114,9 +114,11 @@ function getEffectiveCloudConfig() {
 
 let state = {
   nickname: localStorage.getItem('cs_nick') || 'Player_' + Math.floor(100 + Math.random() * 900),
+  avatar: localStorage.getItem('cs_avatar') || 'https://placehold.co/160x160/1c1f26/f5b915?text=CS',
   balance: isBrandNewPlayer ? INITIAL_BALANCE : Number(rawSavedBalance),
   inventory: JSON.parse(localStorage.getItem('cs_inventory') || '[]'),
-  stats: JSON.parse(localStorage.getItem('cs_stats') || '{"opened":0,"upgrades":0}'),
+  withdrawn: JSON.parse(localStorage.getItem('cs_withdrawn') || '[]'),
+  stats: JSON.parse(localStorage.getItem('cs_stats') || '{"opened":0,"upgrades":0,"duelsWon":0}'),
   rarities: localStorage.getItem('cs_rarities') ? JSON.parse(localStorage.getItem('cs_rarities')) : JSON.parse(JSON.stringify(DEFAULT_RARITIES)),
   wears: localStorage.getItem('cs_wears') ? JSON.parse(localStorage.getItem('cs_wears')) : JSON.parse(JSON.stringify(DEFAULT_WEARS)),
   cards: localStorage.getItem('cs_cards') ? JSON.parse(localStorage.getItem('cs_cards')) : JSON.parse(JSON.stringify(DEFAULT_CARDS)),
@@ -131,6 +133,8 @@ let state = {
 
 if (!Number.isFinite(state.balance) || state.balance < 0) state.balance = INITIAL_BALANCE;
 if (!Array.isArray(state.inventory)) state.inventory = [];
+if (!Array.isArray(state.withdrawn)) state.withdrawn = [];
+if (typeof state.stats.duelsWon !== 'number') state.stats.duelsWon = 0;
 
 let currentCaseId = null;
 let caseOpenCount = 1;
@@ -234,8 +238,10 @@ function saveState(markCatalogDirty = false) {
     localStorage.setItem('cs_dirty_catalog', '1');
   }
   localStorage.setItem('cs_nick', state.nickname);
+  localStorage.setItem('cs_avatar', state.avatar || '');
   localStorage.setItem('cs_balance', String(state.balance));
   localStorage.setItem('cs_inventory', JSON.stringify(state.inventory));
+  localStorage.setItem('cs_withdrawn', JSON.stringify(state.withdrawn));
   localStorage.setItem('cs_stats', JSON.stringify(state.stats));
   localStorage.setItem('cs_rarities', JSON.stringify(state.rarities));
   localStorage.setItem('cs_wears', JSON.stringify(state.wears));
@@ -260,6 +266,8 @@ function updateCloudSyncBadge() {
 function updateTopBar() {
   document.getElementById('user-balance').textContent = Math.floor(state.balance);
   document.getElementById('nickname-input').value = state.nickname;
+  const profNick = document.getElementById('profile-nick-input');
+  if (profNick && document.activeElement !== profNick) profNick.value = state.nickname;
 }
 
 function saveNickname() {
@@ -286,6 +294,7 @@ function switchTab(tabName) {
     else renderTradeUI();
   }
   if (tabName === 'collection') renderCollection();
+  if (tabName === 'profile') renderProfile();
   if (tabName === 'craft') renderCraftUI();
   if (tabName === 'admin') renderAdminUI();
 }
@@ -1210,6 +1219,7 @@ function pickDuelCaseAndSpin(playerCaseId) {
       SoundFX.win(true);
       giveSkinToPlayer(duelCompetitors[0].winnerEntry.card, duelCompetitors[0].winnerEntry.edition, duelCompetitors[0].winnerEntry.wear);
       state.balance += DUEL_WIN_BONUS;
+      state.stats.duelsWon = (state.stats.duelsWon || 0) + 1;
       saveState(false);
       verdict.className = 'duel-verdict-banner win';
       verdict.textContent = `Победа! Забираешь скин и +${DUEL_WIN_BONUS} ₽!`;
@@ -1303,13 +1313,152 @@ function renderCollection() {
     const ed = item.edition || 'normal';
     const wr = item.wear || 'FN';
     const price = getSkinPrice(item.card, ed, wr);
-    const sellBtn = `<button class="secondary-btn inv-sell-btn" onclick="event.stopPropagation(); sellInventoryCard('${item.uid}')">Продать за ${formatRubPrice(price)}</button>`;
+    const actionsHTML = `
+      <div class="inv-tile-actions">
+        <button class="secondary-btn inv-sell-btn" onclick="event.stopPropagation(); sellInventoryCard('${item.uid}')">Продать за ${formatRubPrice(price)}</button>
+        <button class="secondary-btn inv-withdraw-btn" onclick="event.stopPropagation(); withdrawSkinFromInventory('${item.uid}')">Вывести</button>
+      </div>
+    `;
     return createSkinTileHTML(item.card, ed, wr, {
       variantClass: 'inv-tile-card',
       clickAttr: `onclick="openCard3DModal('${item.card.id}', '${ed}', '${wr}')"`,
-      footerExtraHTML: sellBtn
+      footerExtraHTML: actionsHTML
     });
-  }).join('');
+  }).join('') || '<div class="hint-text" style="grid-column:1/-1;">В инвентаре на сайте пока пусто</div>';
+}
+
+function withdrawSkinFromInventory(uid) {
+  const idx = state.inventory.findIndex(x => x.uid === uid);
+  if (idx === -1) return;
+  const [item] = state.inventory.splice(idx, 1);
+  item.withdrawnAt = Date.now();
+  state.withdrawn.push(item);
+
+  if (upgSelectedSourceUid === uid) upgSelectedSourceUid = null;
+  tradeMyOfferUids = tradeMyOfferUids.filter(id => id !== uid);
+  craftSelectedUids = craftSelectedUids.filter(id => id !== uid);
+
+  SoundFX.trade();
+  saveState(false);
+  renderCollection();
+  if (document.getElementById('tab-profile')?.classList.contains('active')) renderProfile();
+}
+
+function returnWithdrawnSkinToSite(uid) {
+  const idx = state.withdrawn.findIndex(x => x.uid === uid);
+  if (idx === -1) return;
+  const [item] = state.withdrawn.splice(idx, 1);
+  delete item.withdrawnAt;
+  state.inventory.push(item);
+
+  SoundFX.click();
+  saveState(false);
+  renderProfile();
+}
+
+// === ПРОФИЛЬ ===
+let activeProfileSubtab = 'onsite';
+
+function switchProfileSubtab(tab) {
+  SoundFX.click();
+  activeProfileSubtab = tab === 'withdrawn' ? 'withdrawn' : 'onsite';
+  document.getElementById('prof-subtab-onsite')?.classList.toggle('active', activeProfileSubtab === 'onsite');
+  document.getElementById('prof-subtab-withdrawn')?.classList.toggle('active', activeProfileSubtab === 'withdrawn');
+  document.getElementById('prof-onsite-panel')?.classList.toggle('hidden', activeProfileSubtab !== 'onsite');
+  document.getElementById('prof-withdrawn-panel')?.classList.toggle('hidden', activeProfileSubtab !== 'withdrawn');
+}
+
+function saveProfileData() {
+  const nickInp = document.getElementById('profile-nick-input');
+  const avInp = document.getElementById('profile-avatar-input');
+  const newNick = (nickInp?.value || '').trim();
+  const newAv = (avInp?.value || '').trim();
+  if (newNick) state.nickname = newNick;
+  if (newAv) state.avatar = newAv;
+  SoundFX.click();
+  saveState(false);
+  renderProfile();
+}
+
+function handleProfileAvatarFile(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    if (typeof reader.result === 'string') {
+      state.avatar = reader.result;
+      const avInp = document.getElementById('profile-avatar-input');
+      if (avInp) avInp.value = '';
+      saveState(false);
+      renderProfile();
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function renderProfile() {
+  const nickInp = document.getElementById('profile-nick-input');
+  const avInp = document.getElementById('profile-avatar-input');
+  const avImg = document.getElementById('profile-avatar-img');
+  if (nickInp && document.activeElement !== nickInp) nickInp.value = state.nickname;
+  if (avInp && document.activeElement !== avInp && state.avatar && !state.avatar.startsWith('data:')) {
+    avInp.value = state.avatar;
+  }
+  if (avImg) {
+    avImg.src = state.avatar || 'https://placehold.co/160x160/1c1f26/f5b915?text=CS';
+  }
+
+  const onsiteMapped = state.inventory.map(it => ({ ...it, card: getCardById(it.cardId) })).filter(x => x.card);
+  const withdrawnMapped = state.withdrawn.map(it => ({ ...it, card: getCardById(it.cardId) })).filter(x => x.card);
+
+  document.getElementById('prof-stat-balance').textContent = formatRubPrice(state.balance);
+  document.getElementById('prof-stat-onsite').textContent = onsiteMapped.length;
+  document.getElementById('prof-stat-withdrawn').textContent = withdrawnMapped.length;
+  document.getElementById('prof-stat-opened').textContent = state.stats.opened || 0;
+  document.getElementById('prof-stat-upgrades').textContent = state.stats.upgrades || 0;
+  document.getElementById('prof-stat-duels').textContent = state.stats.duelsWon || 0;
+
+  document.getElementById('prof-onsite-count').textContent = onsiteMapped.length;
+  document.getElementById('prof-withdrawn-count').textContent = withdrawnMapped.length;
+
+  const sortMode = document.getElementById('prof-sort')?.value || 'price-desc';
+
+  document.getElementById('profile-onsite-grid').innerHTML = sortItems(onsiteMapped, sortMode).map(item => {
+    const ed = item.edition || 'normal';
+    const wr = item.wear || 'FN';
+    const price = getSkinPrice(item.card, ed, wr);
+    const actionsHTML = `
+      <div class="inv-tile-actions">
+        <button class="secondary-btn inv-sell-btn" onclick="event.stopPropagation(); sellInventoryCardFromProfile('${item.uid}')">Продать за ${formatRubPrice(price)}</button>
+        <button class="secondary-btn inv-withdraw-btn" onclick="event.stopPropagation(); withdrawSkinFromInventory('${item.uid}')">Вывести</button>
+      </div>
+    `;
+    return createSkinTileHTML(item.card, ed, wr, {
+      variantClass: 'inv-tile-card',
+      clickAttr: `onclick="openCard3DModal('${item.card.id}', '${ed}', '${wr}')"`,
+      footerExtraHTML: actionsHTML
+    });
+  }).join('') || '<div class="hint-text" style="grid-column:1/-1;">На сайте пока нет скинов</div>';
+
+  document.getElementById('profile-withdrawn-grid').innerHTML = sortItems(withdrawnMapped, sortMode).map(item => {
+    const ed = item.edition || 'normal';
+    const wr = item.wear || 'FN';
+    const actionsHTML = `
+      <div class="inv-tile-actions">
+        <button class="secondary-btn inv-return-btn" onclick="event.stopPropagation(); returnWithdrawnSkinToSite('${item.uid}')">Вернуть</button>
+      </div>
+    `;
+    return createSkinTileHTML(item.card, ed, wr, {
+      variantClass: 'inv-tile-card is-withdrawn-tile',
+      clickAttr: `onclick="openCard3DModal('${item.card.id}', '${ed}', '${wr}')"`,
+      footerExtraHTML: actionsHTML
+    });
+  }).join('') || '<div class="hint-text" style="grid-column:1/-1;">Выведенных скинов пока нет</div>';
+}
+
+function sellInventoryCardFromProfile(uid) {
+  sellInventoryCard(uid);
+  renderProfile();
 }
 
 function sellInventoryCard(uid) {
@@ -1599,11 +1748,26 @@ function renderAdminUI() {
   const editRarSel = document.getElementById('edit-skin-rarity');
   editRarSel.innerHTML = rarOpts;
 
-  document.getElementById('admin-rarities-list').innerHTML = state.rarities.map(r => `
-    <div class="rar-manage-card" style="--rar-color:${r.color};--rar-bg:${r.bg};--rar-gradient:${buildRarityGradientCSS(r)};">
-      <div class="rar-manage-top"><span style="color:${r.color}">${r.name}</span><button onclick="adminDeleteRarity('${r.id}')" style="background:none;border:none;color:#f87171;cursor:pointer;">✕</button></div>
-      <div class="rar-chance-row"><span>Кейсы:</span><input type="text" value="${r.weight}" onchange="updateRarityWeight('${r.id}', this.value, 'case')"></div>
-      <div class="rar-chance-row"><span>Паки:</span><input type="text" value="${r.packWeight ?? r.weight}" onchange="updateRarityWeight('${r.id}', this.value, 'pack')"></div>
+  document.getElementById('admin-rarities-list').innerHTML = state.rarities.map((r, idx) => `
+    <div class="rar-manage-card"
+         draggable="true"
+         data-rar-id="${r.id}"
+         ondragstart="handleRarityDragStart(event, '${r.id}')"
+         ondragover="handleRarityDragOver(event)"
+         ondragleave="handleRarityDragLeave(event)"
+         ondrop="handleRarityDrop(event, '${r.id}')"
+         ondragend="handleRarityDragEnd(event)"
+         style="--rar-color:${r.color};--rar-bg:${r.bg};--rar-gradient:${buildRarityGradientCSS(r)};">
+      <div class="rar-manage-top">
+        <span style="color:${r.color}" title="Перетащи для смены иерархии">☰ #${idx + 1} ${r.name}</span>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <button type="button" class="secondary-btn" style="padding:2px 6px;font-size:10px;" ${idx === 0 ? 'disabled' : ''} onclick="moveRarityOrder('${r.id}', -1)" title="Выше">▲</button>
+          <button type="button" class="secondary-btn" style="padding:2px 6px;font-size:10px;" ${idx === state.rarities.length - 1 ? 'disabled' : ''} onclick="moveRarityOrder('${r.id}', 1)" title="Ниже">▼</button>
+          <button type="button" onclick="adminDeleteRarity('${r.id}')" style="background:none;border:none;color:#f87171;cursor:pointer;margin-left:4px;">✕</button>
+        </div>
+      </div>
+      <div class="rar-chance-row"><span>Кейсы:</span><input type="text" value="${r.weight}" draggable="false" onmousedown="event.stopPropagation()" onchange="updateRarityWeight('${r.id}', this.value, 'case')"></div>
+      <div class="rar-chance-row"><span>Паки:</span><input type="text" value="${r.packWeight ?? r.weight}" draggable="false" onmousedown="event.stopPropagation()" onchange="updateRarityWeight('${r.id}', this.value, 'pack')"></div>
     </div>
   `).join('');
 
@@ -1622,6 +1786,66 @@ function renderAdminUI() {
   }).join('');
 
   updateCardPreview();
+}
+
+let draggedRarityId = null;
+
+function handleRarityDragStart(e, id) {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON')) {
+    e.preventDefault();
+    return;
+  }
+  draggedRarityId = id;
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', id);
+  }
+  e.currentTarget.classList.add('dragging');
+}
+
+function handleRarityDragOver(e) {
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+  e.currentTarget.classList.add('drag-over');
+}
+
+function handleRarityDragLeave(e) {
+  e.currentTarget.classList.remove('drag-over');
+}
+
+function handleRarityDrop(e, targetId) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  const sourceId = draggedRarityId || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
+  draggedRarityId = null;
+  if (!sourceId || sourceId === targetId) return;
+
+  const fromIdx = state.rarities.findIndex(r => r.id === sourceId);
+  const toIdx = state.rarities.findIndex(r => r.id === targetId);
+  if (fromIdx === -1 || toIdx === -1) return;
+
+  const [moved] = state.rarities.splice(fromIdx, 1);
+  state.rarities.splice(toIdx, 0, moved);
+  SoundFX.click();
+  saveState(true);
+  renderAdminUI();
+}
+
+function handleRarityDragEnd(e) {
+  draggedRarityId = null;
+  document.querySelectorAll('.rar-manage-card').forEach(el => {
+    el.classList.remove('dragging', 'drag-over');
+  });
+}
+
+function moveRarityOrder(id, dir) {
+  const idx = state.rarities.findIndex(r => r.id === id);
+  if (idx === -1 || idx + dir < 0 || idx + dir >= state.rarities.length) return;
+  const [moved] = state.rarities.splice(idx, 1);
+  state.rarities.splice(idx + dir, 0, moved);
+  SoundFX.click();
+  saveState(true);
+  renderAdminUI();
 }
 
 function updateRarityWeight(id, val, mode) {
