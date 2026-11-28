@@ -2610,6 +2610,235 @@ async function importAllCS2SkinsFromAPI() {
   }
 }
 
+// === ДОБАВЛЕНИЕ НЕДОСТАЮЩИХ СКИНОВ И ПОДВИДОВ (DOPPLER / GAMMA DOPPLER ФАЗЫ, RUBY, SAPPHIRE И ДР.) ===
+async function importMissingDopplerAndVariants() {
+  const btn = document.getElementById('import-missing-variants-btn');
+  const mainBtn = document.getElementById('bulk-import-cs2-btn');
+  const statusEl = document.getElementById('bulk-import-status');
+  const usdRate = Math.max(1, Number(document.getElementById('bulk-import-rate')?.value) || 81);
+
+  if (btn) btn.disabled = true;
+  if (mainBtn) mainBtn.disabled = true;
+  if (statusEl) {
+    statusEl.style.color = '#f5b915';
+    statusEl.textContent = '1/3 Проверяем базу скинов и подвиды (Phase 1–4, Ruby, Sapphire, Black Pearl)...';
+  }
+
+  const fallbackUsdByRarity = {
+    consumer: 0.08,
+    industrial: 0.25,
+    milspec: 0.9,
+    restricted: 4.0,
+    classified: 18.0,
+    covert: 75.0,
+    contraband: 400.0
+  };
+
+  const maxUsdByRarity = {
+    consumer: 5,
+    industrial: 25,
+    milspec: 120,
+    restricted: 450,
+    classified: 1500,
+    covert: 5000,
+    contraband: 15000
+  };
+
+  const dopplerSubVariants = [
+    { suffix: 'Phase 1', mult: 1.0 },
+    { suffix: 'Phase 2', mult: 1.45 },
+    { suffix: 'Phase 3', mult: 0.95 },
+    { suffix: 'Phase 4', mult: 1.15 },
+    { suffix: 'Ruby', mult: 3.4 },
+    { suffix: 'Sapphire', mult: 3.8 },
+    { suffix: 'Black Pearl', mult: 3.1 }
+  ];
+
+  const gammaDopplerSubVariants = [
+    { suffix: 'Phase 1', mult: 1.0 },
+    { suffix: 'Phase 2', mult: 1.5 },
+    { suffix: 'Phase 3', mult: 0.95 },
+    { suffix: 'Phase 4', mult: 1.2 },
+    { suffix: 'Emerald', mult: 4.2 }
+  ];
+
+  try {
+    const skinsData = await fetchJsonWithFallback([
+      'https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/skins.json',
+      'https://cdn.jsdelivr.net/gh/ByMykel/CSGO-API@main/public/api/en/skins.json'
+    ]);
+
+    const skinsList = Array.isArray(skinsData) ? skinsData : Object.values(skinsData || {});
+    if (!skinsList.length) throw new Error('Список скинов пуст');
+
+    if (statusEl) statusEl.textContent = '2/3 Сверяем цены и каталог...';
+    let pricesData = {};
+    try {
+      pricesData = await fetchJsonWithFallback([
+        'https://prices.csgotrader.app/latest/prices_v6.json',
+        'https://raw.githubusercontent.com/ByMykel/counter-strike-price-tracker/main/static/prices/latest.json'
+      ]);
+    } catch (_) {
+      pricesData = {};
+    }
+
+    if (statusEl) statusEl.textContent = '3/3 Добавляем недостающие скины и фазы...';
+
+    const existingTitles = new Set(state.cards.map(c => formatSkinTitle(c).toLowerCase()));
+    let addedCount = 0;
+
+    function calcUniquePriceRub(fullName, weapon, mappedRar, isKnifeOrGlove, variantMult = 1.0) {
+      let baseFnUsd = 0;
+      const cleanNameNoStar = fullName.replace(/^★\s*/, '').trim();
+      const nameCandidates = fullName.startsWith('★') ? [fullName, cleanNameNoStar] : [fullName];
+      const wearDivisors = [
+        [' (Factory New)', 1.0],
+        [' (Minimal Wear)', 0.85],
+        [' (Field-Tested)', 0.72],
+        [' (Well-Worn)', 0.58],
+        [' (Battle-Scarred)', 0.48],
+        ['', 0.78]
+      ];
+
+      outerLoop:
+      for (const baseName of nameCandidates) {
+        for (const [suffix, div] of wearDivisors) {
+          const entry = pricesData[baseName + suffix];
+          if (entry) {
+            const usd = typeof entry === 'number'
+              ? entry
+              : (entry.steam?.last_30d || entry.steam?.last_7d || entry.steam?.last_24h || entry.buff163?.starting_at?.price || entry.price || 0);
+            if (usd > 0) {
+              baseFnUsd = Number(usd) / div;
+              break outerLoop;
+            }
+          }
+        }
+      }
+
+      const keyLower = fullName.toLowerCase();
+      let nameHash = 2166136261;
+      for (let i = 0; i < keyLower.length; i++) {
+        nameHash ^= keyLower.charCodeAt(i);
+        nameHash = Math.imul(nameHash, 16777619);
+      }
+      const hashUnit = ((nameHash >>> 0) % 10000) / 10000;
+
+      let modelMult = 1.0;
+      if (isKnifeOrGlove) {
+        if (/butterfly|karambit|m9 bayonet/i.test(fullName)) modelMult *= 2.4;
+        else if (/skeleton|talon|bayonet|nomad|stiletto|amphibious|pandora|hedge maze|vice|spearmint|crimson kimono|superconductor/i.test(fullName)) modelMult *= 1.75;
+        else if (/ursus|flip|classic knife|huntsman|bowie|kukri/i.test(fullName)) modelMult *= 1.15;
+        else if (/navaja|gut|shadow daggers|falchion|paracord|survival/i.test(fullName)) modelMult *= 0.75;
+
+        if (/doppler|fade|marble fade|crimson web|tiger tooth|slaughter|gamma doppler|lore|autotronic|case hardened/i.test(fullName)) modelMult *= 1.65;
+        else if (/safari mesh|boreal forest|forest ddpat|urban masked|scorched|stained|rust coat/i.test(fullName)) modelMult *= 0.55;
+      } else {
+        if (/awp|ak-47|m4a1-s|m4a4|desert eagle/i.test(weapon)) modelMult *= 1.35;
+        else if (/usp-s|glock-18|ssg 08|famas|galil/i.test(weapon)) modelMult *= 1.05;
+        else modelMult *= 0.8;
+      }
+
+      const baseFallback = isKnifeOrGlove ? 190 : (fallbackUsdByRarity[mappedRar] || 2.0);
+      const uniqueFallbackUsd = baseFallback * modelMult * (0.65 + hashUnit * 0.85);
+      const capUsd = isKnifeOrGlove ? 12000 : (maxUsdByRarity[mappedRar] || 500);
+
+      if (baseFnUsd <= 0 || baseFnUsd > capUsd) {
+        baseFnUsd = uniqueFallbackUsd;
+      }
+
+      baseFnUsd *= variantMult;
+      const jitterRub = Math.round((hashUnit - 0.5) * Math.max(4, baseFnUsd * usdRate * 0.03));
+      return Math.max(10, Math.round(baseFnUsd * usdRate) + jitterRub);
+    }
+
+    function pushSkinIfMissing(weapon, skinName, mappedRar, hasSt, img, variantMult = 1.0, idHint = '') {
+      const w = String(weapon || '').trim();
+      const s = String(skinName || '').trim();
+      if (!w || !s || !img) return false;
+      const titleKey = `${w} | ${s}`.toLowerCase();
+      if (existingTitles.has(titleKey)) return false;
+
+      const fullName = `${w} | ${s}`;
+      const isKnifeOrGlove = fullName.includes('★') || /karambit|bayonet|m9|butterfly|flip|gut|falchion|shadow daggers|bowie|huntsman|navaja|stiletto|ursus|talon|classic knife|paracord|survival|nomad|skeleton|kukri|gloves|hand wraps/i.test(fullName);
+      const priceRub = calcUniquePriceRub(fullName, w, mappedRar, isKnifeOrGlove, variantMult);
+
+      state.cards.push({
+        id: 'cs2_var_' + (idHint || `${Date.now()}_${addedCount}`),
+        weapon: w,
+        name: s,
+        rarity: mappedRar,
+        price: priceRub,
+        hasStatTrak: Boolean(hasSt),
+        hasSouvenir: false,
+        img
+      });
+      existingTitles.add(titleKey);
+      addedCount++;
+      return true;
+    }
+
+    // 1) Добавляем все скины из API, которых ещё нет в state.cards (включая конкретные фазы из CSGO-API, если они там есть)
+    for (const item of skinsList) {
+      if (!item || !item.image || !item.name) continue;
+      const fullName = String(item.name).trim();
+      if (!fullName.includes(' | ')) continue;
+      const parts = fullName.split(' | ');
+      const weapon = parts[0].trim();
+      const skinName = parts.slice(1).join(' | ').trim();
+      const isKnifeOrGlove = fullName.includes('★') || /karambit|bayonet|m9|butterfly|flip|gut|falchion|shadow daggers|bowie|huntsman|navaja|stiletto|ursus|talon|classic knife|paracord|survival|nomad|skeleton|kukri|gloves|hand wraps/i.test(fullName);
+      const mappedRar = resolveCS2RarityId(item, isKnifeOrGlove);
+      const phaseName = item.phase ? `${skinName} ${String(item.phase).trim()}` : skinName;
+      pushSkinIfMissing(weapon, phaseName, mappedRar, Boolean(item.stattrak), item.image, 1.0, item.id || '');
+    }
+
+    // 2) Догенерируем недостающие подвиды (Phase 1..4, Ruby, Sapphire, Black Pearl, Emerald) для всех Doppler и Gamma Doppler скинов в каталоге
+    const dopplerSources = state.cards.filter(c => {
+      const n = String(c.name || '').toLowerCase();
+      return n.includes('doppler') && !/phase\s*\d|ruby|sapphire|black pearl|emerald/i.test(n);
+    });
+
+    for (const baseCard of dopplerSources) {
+      const baseNameLower = String(baseCard.name || '').toLowerCase();
+      const isGamma = baseNameLower.includes('gamma');
+      const baseClean = String(baseCard.name || '').replace(/\b(phase\s*\d+|ruby|sapphire|black pearl|emerald)\b/ig, '').trim();
+      const variants = isGamma ? gammaDopplerSubVariants : dopplerSubVariants;
+
+      for (const v of variants) {
+        const subName = `${baseClean} ${v.suffix}`.trim();
+        pushSkinIfMissing(
+          baseCard.weapon,
+          subName,
+          baseCard.rarity,
+          Boolean(baseCard.hasStatTrak),
+          baseCard.img,
+          v.mult,
+          `${baseCard.id}_${v.suffix.replace(/\s+/g, '_')}`
+        );
+      }
+    }
+
+    saveState(true);
+    renderAdminUI();
+    renderAll();
+
+    if (statusEl) {
+      statusEl.style.color = '#4ade80';
+      statusEl.textContent = `Готово! Добавлено недостающих скинов и подвидов: ${addedCount}.`;
+    }
+    SoundFX.win(true);
+  } catch (err) {
+    console.error(err);
+    if (statusEl) {
+      statusEl.style.color = '#f87171';
+      statusEl.textContent = 'Ошибка добавления: ' + (err && err.message ? err.message : 'Не удалось загрузить базу');
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+    if (mainBtn) mainBtn.disabled = false;
+  }
+}
+
 window.addEventListener('resize', () => {
   if (document.getElementById('tab-upgrade')?.classList.contains('active')) {
     renderUpgradeUI();
