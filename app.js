@@ -1774,6 +1774,13 @@ function renderAdminUI() {
           <button type="button" onclick="adminDeleteRarity('${r.id}')" style="background:none;border:none;color:#f87171;cursor:pointer;margin-left:4px;">✕</button>
         </div>
       </div>
+      <div class="rar-chance-row">
+        <span>Цвета:</span>
+        <div class="rar-colors-inline" draggable="false" onmousedown="event.stopPropagation()">
+          <input type="color" value="${(r.gradientColors && r.gradientColors[0]) || r.color || '#4b69ff'}" title="Основной цвет" onchange="updateRarityColor('${r.id}', 0, this.value)">
+          <input type="color" value="${(r.gradientColors && r.gradientColors[1]) || r.bg || '#14161c'}" title="Второй цвет градиента" onchange="updateRarityColor('${r.id}', 1, this.value)">
+        </div>
+      </div>
       <div class="rar-chance-row"><span>Кейсы:</span><input type="text" value="${r.weight}" draggable="false" onmousedown="event.stopPropagation()" onchange="updateRarityWeight('${r.id}', this.value, 'case')"></div>
       <div class="rar-chance-row"><span>Паки:</span><input type="text" value="${r.packWeight ?? r.weight}" draggable="false" onmousedown="event.stopPropagation()" onchange="updateRarityWeight('${r.id}', this.value, 'pack')"></div>
     </div>
@@ -1854,6 +1861,22 @@ function moveRarityOrder(id, dir) {
   SoundFX.click();
   saveState(true);
   renderAdminUI();
+}
+
+function updateRarityColor(id, colorIndex, hexVal) {
+  const rar = state.rarities.find(r => r.id === id);
+  if (!rar || !/^#[0-9a-fA-F]{6}$/.test(hexVal)) return;
+  const base = Array.isArray(rar.gradientColors) && rar.gradientColors.length >= 2
+    ? [...rar.gradientColors]
+    : [rar.color || '#4b69ff', rar.bg || '#14161c'];
+  base[colorIndex === 1 ? 1 : 0] = hexVal;
+  rar.gradientColors = base;
+  rar.color = base[0];
+  rar.bg = base[base.length - 1];
+  recalculateRarityHierarchy();
+  saveState(true);
+  renderAdminUI();
+  renderAll();
 }
 
 function updateRarityWeight(id, val, mode) {
@@ -2156,29 +2179,28 @@ async function fetchJsonWithFallback(urls) {
 // === ЗАГРУЗКА СТАНДАРТНЫХ РЕДКОСТЕЙ CS2 + СИНХРОНИЗАЦИЯ РЕДКОСТЕЙ СКИНОВ ===
 function loadStandardCS2Rarities() {
   const cs2Rarities = [
-    { id: 'contraband', name: 'Контрабанда', colors: ['#f5b915', '#e4ae26'], caseWeight: 1, packWeight: 1, effect: 'none' },
-    { id: 'covert', name: 'Тайное', colors: ['#eb4b4b', '#d32f2f'], caseWeight: 4, packWeight: 4, effect: 'none' },
-    { id: 'classified', name: 'Засекреченное', colors: ['#d32ce6', '#a819ba'], caseWeight: 10, packWeight: 10, effect: 'none' },
-    { id: 'restricted', name: 'Запрещённое', colors: ['#8847ff', '#6528e0'], caseWeight: 22, packWeight: 22, effect: 'none' },
-    { id: 'milspec', name: 'Армейское', colors: ['#4b69ff', '#2b47d9'], caseWeight: 64, packWeight: 64, effect: 'none' },
-    { id: 'industrial', name: 'Промышленное', colors: ['#5e98d9', '#3b73b3'], caseWeight: 120, packWeight: 120, effect: 'none' },
-    { id: 'consumer', name: 'Ширпотреб', colors: ['#b0c3d9', '#879cb5'], caseWeight: 200, packWeight: 200, effect: 'none' }
+    { id: 'contraband', name: 'Контрабанда', gradientColors: ['#f5b915', '#b45309'], color: '#f5b915', bg: '#b45309', weight: 1, packWeight: 1, effect: 'none' },
+    { id: 'covert', name: 'Тайное', gradientColors: ['#eb4b4b', '#7f1d1d'], color: '#eb4b4b', bg: '#7f1d1d', weight: 4, packWeight: 4, effect: 'none' },
+    { id: 'classified', name: 'Засекреченное', gradientColors: ['#d32ce6', '#6b21a8'], color: '#d32ce6', bg: '#6b21a8', weight: 10, packWeight: 10, effect: 'none' },
+    { id: 'restricted', name: 'Запрещённое', gradientColors: ['#8847ff', '#3b0764'], color: '#8847ff', bg: '#3b0764', weight: 22, packWeight: 22, effect: 'none' },
+    { id: 'milspec', name: 'Армейское', gradientColors: ['#4b69ff', '#1e3a8a'], color: '#4b69ff', bg: '#1e3a8a', weight: 64, packWeight: 64, effect: 'none' },
+    { id: 'industrial', name: 'Промышленное', gradientColors: ['#5e98d9', '#164e63'], color: '#5e98d9', bg: '#164e63', weight: 120, packWeight: 120, effect: 'none' },
+    { id: 'consumer', name: 'Ширпотреб', gradientColors: ['#b0c3d9', '#334155'], color: '#b0c3d9', bg: '#334155', weight: 200, packWeight: 200, effect: 'none' }
   ];
 
-  // Сохраняем существующие веса, если пользователь уже менял какие-то из этих редкостей
   const oldById = new Map((state.rarities || []).map(r => [r.id, r]));
   state.rarities = cs2Rarities.map(def => {
     const prev = oldById.get(def.id);
-    if (!prev) return { ...def };
+    if (!prev) return { ...def, gradientColors: [...def.gradientColors] };
     return {
       ...def,
-      caseWeight: typeof prev.caseWeight === 'number' ? prev.caseWeight : def.caseWeight,
+      gradientColors: [...def.gradientColors],
+      weight: typeof prev.weight === 'number' ? prev.weight : def.weight,
       packWeight: typeof prev.packWeight === 'number' ? prev.packWeight : def.packWeight,
       effect: prev.effect || def.effect
     };
   });
 
-  // Перепривязываем карточки, если их rarity не совпадает с новыми id редкостей
   const validIds = new Set(state.rarities.map(r => r.id));
   const nameToId = new Map([
     ['контрабанда', 'contraband'],
@@ -2206,6 +2228,7 @@ function loadStandardCS2Rarities() {
     }
   });
 
+  recalculateRarityHierarchy();
   saveState(true);
   renderAdminUI();
   renderAll();
