@@ -1794,6 +1794,7 @@ function renderAdminUI() {
 
   syncAdminSelectedCardsSet();
   document.getElementById('admin-cards-count').textContent = state.cards.length;
+  renderEditPanelSkinSelector();
   updateAdminSelectedCardsCounter();
   document.getElementById('admin-all-cards').innerHTML = state.cards.map(c => {
     const ed = c.hasSouvenir ? 'souvenir' : c.hasStatTrak ? 'stattrak' : 'normal';
@@ -1951,7 +1952,9 @@ function openEditCardPanel(id) {
   const c = getCardById(id);
   if (!c) return;
   editingCardId = id;
+  adminSelectedCardIds.add(id);
   document.getElementById('admin-edit-card-panel').classList.remove('hidden');
+  renderEditPanelSkinSelector();
   document.getElementById('edit-skin-heading').textContent = formatSkinTitle(c);
   document.getElementById('edit-skin-weapon').value = c.weapon || '';
   document.getElementById('edit-skin-name').value = c.name || '';
@@ -2015,10 +2018,139 @@ function syncAdminSelectedCardsSet() {
 function updateAdminSelectedCardsCounter() {
   const cntEl = document.getElementById('admin-selected-cards-count');
   if (cntEl) cntEl.textContent = String(adminSelectedCardIds.size);
-  const allCb = document.getElementById('admin-select-all-cards-cb');
-  if (allCb) {
-    allCb.checked = state.cards.length > 0 && adminSelectedCardIds.size === state.cards.length;
+}
+
+
+function renderIndividualSelectedSkinsList() {
+  const box = document.getElementById('edit-selected-individual-list');
+  if (!box) return;
+
+  const ids = Array.from(adminSelectedCardIds);
+  if (!ids.length) {
+    box.innerHTML = `<div class="hint-text" style="text-align:center;padding:8px;">Просто кликай по нужным скинам выше — для каждого появится своё поле цены.</div>`;
+    return;
   }
+
+  box.innerHTML = ids.map(cardId => {
+    const card = getCardById(cardId);
+    if (!card) return '';
+    return `
+      <div class="edit-indiv-row" data-indiv-card-id="${card.id}">
+        <div class="edit-indiv-left">
+          <img src="${card.img}" alt="${formatSkinTitle(card)}" loading="lazy" onerror="this.src='https://placehold.co/120x80/181a20/ffffff?text=CS'">
+          <span class="edit-indiv-title">${formatSkinTitle(card)}</span>
+        </div>
+        <div class="edit-indiv-right">
+          <input type="number" class="edit-indiv-price-input" id="indiv-price-${card.id}" min="1" value="${Number(card.price) || 0}" placeholder="Цена ₽">
+          <button type="button" class="secondary-btn" onclick="saveSingleSelectedSkinPrice('${card.id}')">Сохранить</button>
+          <button type="button" class="secondary-btn" style="color:#f87171;" onclick="toggleAdminCardSelection('${card.id}', false); renderEditPanelSkinSelector();">✕</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function saveSingleSelectedSkinPrice(cardId) {
+  const card = getCardById(cardId);
+  const inp = document.getElementById(`indiv-price-${cardId}`);
+  if (!card || !inp) return;
+  const val = Number(inp.value);
+  if (!Number.isFinite(val) || val < 1) {
+    alert('Введи корректную цену (от 1 ₽).');
+    return;
+  }
+  card.price = Math.round(val);
+  if (editingCardId === cardId) {
+    const mainPriceInp = document.getElementById('edit-skin-price');
+    if (mainPriceInp) mainPriceInp.value = String(card.price);
+    updateEditCardPreview();
+  }
+  SoundFX.win(false);
+  saveState(true);
+  renderAdminUI();
+  renderAll();
+}
+
+function saveAllSelectedIndividualSkins() {
+  const ids = Array.from(adminSelectedCardIds);
+  if (!ids.length) {
+    alert('Сначала выбери хотя бы один скин.');
+    return;
+  }
+  let changed = 0;
+  ids.forEach(cardId => {
+    const card = getCardById(cardId);
+    const inp = document.getElementById(`indiv-price-${cardId}`);
+    if (!card || !inp) return;
+    const val = Number(inp.value);
+    if (Number.isFinite(val) && val >= 1) {
+      card.price = Math.round(val);
+      if (editingCardId === cardId) {
+        const mainPriceInp = document.getElementById('edit-skin-price');
+        if (mainPriceInp) mainPriceInp.value = String(card.price);
+      }
+      changed++;
+    }
+  });
+  if (changed > 0) {
+    if (editingCardId) updateEditCardPreview();
+    SoundFX.win(false);
+    saveState(true);
+    renderAdminUI();
+    renderAll();
+  }
+}
+
+function renderEditPanelSkinSelector() {
+  const panel = document.getElementById('admin-edit-card-panel');
+  const listEl = document.getElementById('edit-panel-skins-selector');
+  if (!panel || panel.classList.contains('hidden') || !listEl) return;
+
+  syncAdminSelectedCardsSet();
+  updateAdminSelectedCardsCounter();
+
+  const rarSel = document.getElementById('edit-multi-rarity');
+  if (rarSel) {
+    const prevRar = rarSel.value;
+    rarSel.innerHTML = `<option value="all">Все редкости</option>` + (state.rarities || []).map(r =>
+      `<option value="${r.id}">${r.name}</option>`
+    ).join('');
+    if (prevRar && (prevRar === 'all' || (state.rarities || []).some(r => r.id === prevRar))) {
+      rarSel.value = prevRar;
+    }
+  }
+
+  const q = (document.getElementById('edit-multi-search')?.value || '').trim().toLowerCase();
+  const rarVal = rarSel?.value || 'all';
+
+  const items = (state.cards || []).filter(card => {
+    if (!card) return false;
+    if (rarVal !== 'all' && card.rarity !== rarVal) return false;
+    if (q) {
+      const hay = `${card.weapon || ''} ${card.name || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (!items.length) {
+    listEl.innerHTML = `<div class="hint-text" style="grid-column:1/-1;text-align:center;padding:10px;">Скины не найдены</div>`;
+  } else {
+    listEl.innerHTML = items.map(card => {
+      const checked = adminSelectedCardIds.has(card.id);
+      return `
+        <div class="edit-multi-item ${checked ? 'is-selected' : ''}" onclick="toggleAdminCardSelection('${card.id}', ${!checked}); renderEditPanelSkinSelector();">
+          <img src="${card.img}" alt="${formatSkinTitle(card)}" loading="lazy" onerror="this.src='https://placehold.co/120x80/181a20/ffffff?text=CS'">
+          <div class="edit-multi-item-text">
+            <div class="edit-multi-item-title">${formatSkinTitle(card)}</div>
+            <div class="edit-multi-item-price">${formatRubPrice(card.price || 0)}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  renderIndividualSelectedSkinsList();
 }
 
 function toggleAdminCardSelection(cardId, checked) {
