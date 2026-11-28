@@ -1792,11 +1792,20 @@ function renderAdminUI() {
   renderAdminCasesList();
   updateCasePreview();
 
+  syncAdminSelectedCardsSet();
   document.getElementById('admin-cards-count').textContent = state.cards.length;
+  updateAdminSelectedCardsCounter();
   document.getElementById('admin-all-cards').innerHTML = state.cards.map(c => {
     const ed = c.hasSouvenir ? 'souvenir' : c.hasStatTrak ? 'stattrak' : 'normal';
+    const isSel = adminSelectedCardIds.has(c.id);
     const delBtn = `<button class="secondary-btn" style="width:100%;margin-top:6px;padding:6px 8px;font-size:11px;color:#f87171;" onclick="event.stopPropagation(); adminDeleteCard('${c.id}')">Удалить</button>`;
-    return createCardHTML(c, ed, 'FN', c.id === editingCardId ? 'editing-target' : '', `onclick="openEditCardPanel('${c.id}')"`, delBtn);
+    const cardHtml = createCardHTML(c, ed, 'FN', c.id === editingCardId ? 'editing-target' : '', `onclick="openEditCardPanel('${c.id}')"`, delBtn);
+    return `<div class="admin-card-wrap ${isSel ? 'is-bulk-selected' : ''}">
+      <label class="admin-card-select-box" onclick="event.stopPropagation()" title="Выбрать скин для изменения цены">
+        <input type="checkbox" ${isSel ? 'checked' : ''} onchange="toggleAdminCardSelection('${c.id}', this.checked)">
+      </label>
+      ${cardHtml}
+    </div>`;
   }).join('');
 
   updateCardPreview();
@@ -1991,6 +2000,91 @@ function deleteEditingCard() {
   if (!editingCardId) return;
   adminDeleteCard(editingCardId);
   cancelEditCard();
+}
+
+
+let adminSelectedCardIds = new Set();
+
+function syncAdminSelectedCardsSet() {
+  const validIds = new Set((state.cards || []).map(c => c.id));
+  for (const id of Array.from(adminSelectedCardIds)) {
+    if (!validIds.has(id)) adminSelectedCardIds.delete(id);
+  }
+}
+
+function updateAdminSelectedCardsCounter() {
+  const cntEl = document.getElementById('admin-selected-cards-count');
+  if (cntEl) cntEl.textContent = String(adminSelectedCardIds.size);
+  const allCb = document.getElementById('admin-select-all-cards-cb');
+  if (allCb) {
+    allCb.checked = state.cards.length > 0 && adminSelectedCardIds.size === state.cards.length;
+  }
+}
+
+function toggleAdminCardSelection(cardId, checked) {
+  SoundFX.click();
+  if (checked) adminSelectedCardIds.add(cardId);
+  else adminSelectedCardIds.delete(cardId);
+  updateAdminSelectedCardsCounter();
+  const grid = document.getElementById('admin-all-cards');
+  if (grid) {
+    const labelEl = grid.querySelector(`input[onchange*="${cardId}"]`)?.closest('.admin-card-wrap');
+    if (labelEl) labelEl.classList.toggle('is-bulk-selected', Boolean(checked));
+  }
+}
+
+function toggleSelectAllAdminCards(checked) {
+  SoundFX.click();
+  if (checked) {
+    adminSelectedCardIds = new Set((state.cards || []).map(c => c.id));
+  } else {
+    adminSelectedCardIds.clear();
+  }
+  renderAdminUI();
+}
+
+function clearSelectedAdminCards() {
+  SoundFX.click();
+  adminSelectedCardIds.clear();
+  renderAdminUI();
+}
+
+function applyBulkPriceToSelectedCards() {
+  syncAdminSelectedCardsSet();
+  if (adminSelectedCardIds.size === 0) {
+    alert('Сначала выбери хотя бы один скин галочкой.');
+    return;
+  }
+  const mode = document.getElementById('admin-bulk-price-mode')?.value || 'set';
+  const rawVal = Number(document.getElementById('admin-bulk-price-value')?.value);
+  if (!Number.isFinite(rawVal)) {
+    alert('Введи корректное число для изменения цены.');
+    return;
+  }
+
+  let updated = 0;
+  state.cards.forEach(card => {
+    if (!adminSelectedCardIds.has(card.id)) return;
+    const curPrice = Number(card.price) || 0;
+    let nextPrice = curPrice;
+    if (mode === 'set') {
+      nextPrice = Math.max(1, Math.round(rawVal));
+    } else if (mode === 'mult') {
+      if (rawVal <= 0) return;
+      nextPrice = Math.max(1, Math.round(curPrice * rawVal));
+    } else if (mode === 'add') {
+      nextPrice = Math.max(1, Math.round(curPrice + rawVal));
+    }
+    card.price = nextPrice;
+    updated++;
+  });
+
+  if (updated > 0) {
+    SoundFX.win(false);
+    saveState(true);
+    renderAdminUI();
+    renderAll();
+  }
 }
 
 function adminDeleteCard(id) {
@@ -2487,6 +2581,7 @@ async function importAllCS2SkinsFromAPI() {
       }
 
       const titleKey = `${weapon} | ${skinName}`.toLowerCase();
+      if (/doppler/i.test(fullName)) continue;
       const isKnifeOrGlove = fullName.includes('★') || /karambit|bayonet|m9|butterfly|flip|gut|falchion|shadow daggers|bowie|huntsman|navaja|stiletto|ursus|talon|classic knife|paracord|survival|nomad|skeleton|kukri|gloves|hand wraps/i.test(fullName);
       const mappedRar = resolveCS2RarityId(item, isKnifeOrGlove);
 
