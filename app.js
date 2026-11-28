@@ -2014,6 +2014,141 @@ function adminDeleteAllCards() {
   renderAdminUI();
 }
 
+function buildCaseFromPrompt() {
+  const promptEl = document.getElementById('ai-case-prompt');
+  const priceInputEl = document.getElementById('ai-case-custom-price');
+  const statusEl = document.getElementById('ai-case-status');
+  const rawPrompt = (promptEl?.value || '').trim();
+
+  if (!rawPrompt) {
+    if (statusEl) {
+      statusEl.style.color = '#f87171';
+      statusEl.textContent = 'Напиши, какой кейс собрать (например: «Сделай красный кейс» или «Дешёвый кейс с калашами и ножами»).';
+    }
+    return;
+  }
+
+  if (!Array.isArray(state.cards) || state.cards.length === 0) {
+    if (statusEl) {
+      statusEl.style.color = '#f87171';
+      statusEl.textContent = 'Сначала добавь или загрузи скины в каталог.';
+    }
+    return;
+  }
+
+  const q = rawPrompt.toLowerCase();
+
+  // Определяем тематику цвета / редкости из запроса
+  const colorKeywords = [
+    { keys: ['красн', 'тайное', 'covert', 'red', 'кровав', 'алый'], rarIds: ['covert', 'contraband'], label: 'Красный / Тайное', title: 'Красный кейс' },
+    { keys: ['розов', 'засекреч', 'classified', 'pink', 'малинов'], rarIds: ['classified'], label: 'Розовый / Засекреченное', title: 'Розовый кейс' },
+    { keys: ['фиолет', 'запрещ', 'restricted', 'purple', 'сиренев'], rarIds: ['restricted'], label: 'Фиолетовый / Запрещённое', title: 'Фиолетовый кейс' },
+    { keys: ['син', 'армейск', 'milspec', 'blue', 'тёмно-син'], rarIds: ['milspec'], label: 'Синий / Армейское', title: 'Синий кейс' },
+    { keys: ['голуб', 'промышл', 'industrial', 'light blue', 'бирюз'], rarIds: ['industrial'], label: 'Голубой / Промышленное', title: 'Голубой кейс' },
+    { keys: ['сер', 'ширп', 'consumer', 'white', 'grey', 'gray', 'дешёв', 'дешев', 'бюджет', 'бомж'], rarIds: ['consumer', 'industrial', 'milspec'], label: 'Бюджетный / Ширп', title: 'Бюджетный кейс' },
+    { keys: ['золот', 'контрабанд', 'contraband', 'gold', 'жёлт', 'желт', 'дорог', 'оверпрайс', 'лакшери', 'vip'], rarIds: ['contraband', 'covert', 'classified'], label: 'Золотой / Премиум', title: 'Премиум кейс' }
+  ];
+
+  // Определяем оружие / класс предметов из запроса
+  const weaponFilters = [
+    { keys: ['калаш', 'ak-47', 'ak47', 'ак-47', 'ак47'], test: c => /ak-?47|ак-?47/i.test(`${c.weapon} ${c.name}`) },
+    { keys: ['авик', 'awp', 'авп'], test: c => /awp|авп/i.test(`${c.weapon} ${c.name}`) },
+    { keys: ['эмка', 'm4', 'м4'], test: c => /m4a1|m4a4|м4/i.test(`${c.weapon} ${c.name}`) },
+    { keys: ['дигл', 'deagle', 'desert eagle'], test: c => /deagle|desert eagle/i.test(`${c.weapon} ${c.name}`) },
+    { keys: ['юсп', 'usp', 'usp-s'], test: c => /usp/i.test(`${c.weapon} ${c.name}`) },
+    { keys: ['нож', 'ножи', 'knife', 'knives', 'керамбит', 'бабочк', 'штык', 'коготь', 'тычков'], test: c => /★|karambit|bayonet|butterfly|flip|gut|falchion|shadow|bowie|huntsman|navaja|stiletto|ursus|talon|nomad|skeleton|kukri|knife/i.test(`${c.weapon} ${c.name}`) },
+    { keys: ['перчат', 'glove', 'gloves', 'обмотк'], test: c => /glove|wraps|перчат|обмотк/i.test(`${c.weapon} ${c.name}`) }
+  ];
+
+  let matchedColor = null;
+  for (const ck of colorKeywords) {
+    if (ck.keys.some(k => q.includes(k))) {
+      matchedColor = ck;
+      break;
+    }
+  }
+
+  const matchedWeaponTests = weaponFilters.filter(wf => wf.keys.some(k => q.includes(k))).map(wf => wf.test);
+
+  // Оцениваем каждый скин под запрос
+  const scored = state.cards.map(card => {
+    let score = 1;
+    const text = `${card.weapon || ''} ${card.name || ''}`.toLowerCase();
+
+    if (matchedColor && matchedColor.rarIds.includes(card.rarity)) {
+      score += 15;
+    }
+
+    if (matchedWeaponTests.length > 0) {
+      if (matchedWeaponTests.some(fn => fn(card))) score += 20;
+      else score -= 4;
+    }
+
+    // Если в запросе есть «дешёв/бюджет», поощряем более низкие цены
+    if (/дешёв|дешев|бюджет|бомж/i.test(q)) {
+      score += Math.max(0, 10 - (Number(card.price) || 0) / 500);
+    }
+
+    // Если в запросе есть «дорог/топ/лакшери», поощряем дорогие скины
+    if (/дорог|топ|лакшери|оверпрайс|жирн/i.test(q)) {
+      score += Math.min(15, (Number(card.price) || 0) / 1000);
+    }
+
+    // Если пользователь написал конкретное слово из названия скина/оружия
+    const words = q.replace(/[^a-zа-яё0-9\- ]+/gi, ' ').split(/\s+/).filter(w => w.length >= 3);
+    for (const w of words) {
+      if (text.includes(w)) score += 4;
+    }
+
+    return { card, score: score + Math.random() * 2.5 };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+
+  // Берём от 8 до 14 скинов (или сколько нашлось по фильтру)
+  let picked = scored.filter(x => x.score > 2).slice(0, 12).map(x => x.card);
+  if (picked.length < 6) {
+    picked = scored.slice(0, Math.min(10, scored.length)).map(x => x.card);
+  }
+
+  const pickedIds = new Set(picked.map(c => c.id));
+
+  // Отмечаем нужные галочки в селекторе скинов
+  document.querySelectorAll('#admin-case-cards-selector .case-card-cb').forEach(cb => {
+    cb.checked = pickedIds.has(cb.value);
+  });
+
+  // Подбираем название кейса, если пользователь ещё не вписал своё
+  const nameInput = document.getElementById('new-case-name');
+  if (nameInput) {
+    if (matchedColor) {
+      nameInput.value = matchedColor.title;
+    } else if (!nameInput.value.trim()) {
+      nameInput.value = rawPrompt.length > 28 ? rawPrompt.slice(0, 28).trim() : rawPrompt;
+    }
+  }
+
+  // Рассчитываем цену кейса: либо берём введённую пользователем, либо среднюю цену скинов * 0.65
+  const priceInput = document.getElementById('new-case-price');
+  const manualPrice = Number(priceInputEl?.value);
+  let calculatedPrice = 500;
+  if (Number.isFinite(manualPrice) && manualPrice > 0) {
+    calculatedPrice = Math.round(manualPrice);
+  } else if (picked.length > 0) {
+    const avg = picked.reduce((s, c) => s + (Number(c.price) || 100), 0) / picked.length;
+    calculatedPrice = Math.max(25, Math.round((avg * 0.65) / 5) * 5);
+  }
+  if (priceInput) priceInput.value = String(calculatedPrice);
+
+  updateCasePreview();
+  SoundFX.click();
+
+  if (statusEl) {
+    statusEl.style.color = '#4ade80';
+    statusEl.textContent = `Собрано ${picked.length} скинов, цена выставлена ${calculatedPrice} ₽. Вставь ссылку на картинку (если нужно) и жми «+ Создать кейс».`;
+  }
+}
+
 function updateCasePreview() {
   const box = document.getElementById('case-creator-preview');
   if (!box) return;
