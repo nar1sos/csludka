@@ -2110,16 +2110,33 @@ if (!hasLocalCatalogEdits) syncCatalogFromCloud(false);
 
 
 // === МАССОВЫЙ ИМПОРТ ВСЕХ СКИНОВ CS2 ИЗ API ===
+async function fetchJsonWithFallback(urls) {
+  let lastErr = null;
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) {
+        lastErr = new Error(`${url} -> HTTP ${res.status}`);
+        continue;
+      }
+      return await res.json();
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('Все источники недоступны');
+}
+
 async function importAllCS2SkinsFromAPI() {
   const btn = document.getElementById('bulk-import-cs2-btn');
   const statusEl = document.getElementById('bulk-import-status');
   const limit = Math.max(0, Number(document.getElementById('bulk-import-limit')?.value) || 0);
-  const usdRate = Math.max(1, Number(document.getElementById('bulk-import-rate')?.value) || 95);
+  const usdRate = Math.max(1, Number(document.getElementById('bulk-import-rate')?.value) || 81);
 
   if (btn) btn.disabled = true;
   if (statusEl) {
     statusEl.style.color = '#f5b915';
-    statusEl.textContent = '1/3 Загружаем базу скинов CS2 (картинки и названия)...';
+    statusEl.textContent = '1/3 Загружаем базу скинов CS2...';
   }
 
   const rarityMap = {
@@ -2141,24 +2158,27 @@ async function importAllCS2SkinsFromAPI() {
   };
 
   try {
-    const [ruRes, enRes] = await Promise.all([
-      fetch('https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/ru/skins.json'),
-      fetch('https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/skins.json')
+    // В ByMykel CSGO-API стабильно отдаются en и zh-CN, а ru может возвращать 404
+    const skinsData = await fetchJsonWithFallback([
+      'https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/skins.json',
+      'https://cdn.jsdelivr.net/gh/ByMykel/CSGO-API@main/public/api/en/skins.json'
     ]);
-    if (!ruRes.ok || !enRes.ok) throw new Error('Не удалось скачать базу скинов');
 
-    const skinsRu = await ruRes.json();
-    const skinsEnList = await enRes.json();
-    const enById = new Map(skinsEnList.map(x => [x.id, x]));
+    const skinsList = Array.isArray(skinsData) ? skinsData : Object.values(skinsData || {});
+    if (!skinsList.length) throw new Error('Список скинов пуст');
 
     if (statusEl) statusEl.textContent = '2/3 Подгружаем рыночные цены...';
     let pricesData = {};
     try {
-      const pRes = await fetch('https://prices.csgotrader.app/latest/prices_v6.json');
-      if (pRes.ok) pricesData = await pRes.json();
-    } catch (_) {}
+      pricesData = await fetchJsonWithFallback([
+        'https://prices.csgotrader.app/latest/prices_v6.json',
+        'https://raw.githubusercontent.com/ByMykel/counter-strike-price-tracker/main/static/prices/latest.json'
+      ]);
+    } catch (_) {
+      pricesData = {};
+    }
 
-    if (statusEl) statusEl.textContent = '3/3 Обрабатываем и добавляем скины...';
+    if (statusEl) statusEl.textContent = '3/3 Добавляем скины в каталог...';
 
     const validRarIds = new Set(state.rarities.map(r => r.id));
     const highestRarId = state.rarities[0]?.id || 'covert';
@@ -2167,18 +2187,16 @@ async function importAllCS2SkinsFromAPI() {
     const existingTitles = new Set(state.cards.map(c => formatSkinTitle(c).toLowerCase()));
     let addedCount = 0;
 
-    for (const item of skinsRu) {
+    for (const item of skinsList) {
       if (limit > 0 && addedCount >= limit) break;
       if (!item || !item.image || !item.name) continue;
 
-      const enItem = enById.get(item.id);
-      const enName = enItem?.name || '';
-      const fullRu = item.name.trim();
-
+      const fullName = String(item.name).trim();
       let weapon = '';
       let skinName = '';
-      if (fullRu.includes(' | ')) {
-        const parts = fullRu.split(' | ');
+
+      if (fullName.includes(' | ')) {
+        const parts = fullName.split(' | ');
         weapon = parts[0].trim();
         skinName = parts.slice(1).join(' | ').trim();
       } else {
@@ -2189,7 +2207,7 @@ async function importAllCS2SkinsFromAPI() {
       if (existingTitles.has(titleKey)) continue;
 
       const rawRarId = item.rarity?.id || '';
-      const isKnifeOrGlove = fullRu.includes('★');
+      const isKnifeOrGlove = fullName.includes('★') || /karambit|bayonet|m9|butterfly|flip|gut|falchion|shadow daggers|bowie|huntsman|navaja|stiletto|ursus|talon|classic knife|paracord|survival|nomad|skeleton|kukri|gloves|hand wraps/i.test(fullName);
       let mappedRar = isKnifeOrGlove ? highestRarId : (rarityMap[rawRarId] || lowestRarId);
       if (!validRarIds.has(mappedRar)) {
         mappedRar = isKnifeOrGlove ? highestRarId : lowestRarId;
@@ -2205,7 +2223,7 @@ async function importAllCS2SkinsFromAPI() {
         ['', 0.75]
       ];
       for (const [suffix, div] of wearDivisors) {
-        const entry = pricesData[enName + suffix];
+        const entry = pricesData[fullName + suffix];
         if (entry) {
           const usd = entry.steam?.last_7d || entry.steam?.last_30d || entry.buff163?.starting_at?.price || 0;
           if (usd > 0) {
@@ -2222,12 +2240,12 @@ async function importAllCS2SkinsFromAPI() {
       const priceRub = Math.max(15, Math.round(baseFnUsd * usdRate));
 
       state.cards.push({
-        id: 'cs2_' + (item.id || Date.now() + '_' + addedCount),
+        id: 'cs2_' + (item.id || (Date.now() + '_' + addedCount)),
         weapon,
         name: skinName,
         rarity: mappedRar,
         price: priceRub,
-        hasStatTrak: !isKnifeOrGlove || Math.random() < 0.5,
+        hasStatTrak: Boolean(item.stattrak),
         hasSouvenir: Boolean(item.souvenir),
         img: item.image
       });
@@ -2247,7 +2265,7 @@ async function importAllCS2SkinsFromAPI() {
     console.error(err);
     if (statusEl) {
       statusEl.style.color = '#f87171';
-      statusEl.textContent = 'Ошибка импорта: ' + err.message;
+      statusEl.textContent = 'Ошибка импорта: ' + (err && err.message ? err.message : 'Не удалось скачать базу скинов');
     }
   } finally {
     if (btn) btn.disabled = false;
