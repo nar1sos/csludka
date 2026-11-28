@@ -22,6 +22,7 @@
       <button class="nav-btn" data-tab="duels" onclick="switchTab('duels')">Дуэли</button>
       <button class="nav-btn" data-tab="trade" onclick="switchTab('trade')">Трейды</button>
       <button class="nav-btn" data-tab="collection" onclick="switchTab('collection')">Инвентарь</button>
+      <button class="nav-btn" data-tab="profile" onclick="switchTab('profile')">Профиль</button>
       <button class="nav-btn" data-tab="craft" onclick="switchTab('craft')">Крафты</button>
       <button class="nav-btn" data-tab="admin" onclick="switchTab('admin')">Админка</button>
     </nav>
@@ -301,6 +302,63 @@
         </div>
 
         <div id="collection-grid" class="cards-grid collection-compact-grid"></div>
+      </section>
+
+      <!-- ПРОФИЛЬ -->
+      <section id="tab-profile" class="tab-content">
+        <div class="profile-header-card">
+          <div class="profile-identity">
+            <div class="profile-avatar-wrap">
+              <img id="profile-avatar-img" src="https://placehold.co/160x160/1c1f26/f5b915?text=CS" alt="Avatar" onerror="this.src='https://placehold.co/160x160/1c1f26/f5b915?text=CS'">
+            </div>
+            <div class="profile-edit-fields">
+              <h2>Профиль игрока</h2>
+              <div class="form-row" style="margin:8px 0 0;">
+                <input type="text" id="profile-nick-input" placeholder="Никнейм" maxlength="18" onchange="saveProfileData()">
+                <input type="text" id="profile-avatar-input" placeholder="URL аватарки (https://...)" style="min-width:240px;" onchange="saveProfileData()">
+                <label class="secondary-btn profile-upload-label" style="cursor:pointer;">
+                  Загрузить фото
+                  <input type="file" accept="image/*" style="display:none;" onchange="handleProfileAvatarFile(event)">
+                </label>
+                <button type="button" class="primary-btn" onclick="saveProfileData()">Сохранить</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-bar" style="margin-bottom:0;margin-top:18px;">
+            <div class="stat-card"><span>Баланс</span><b id="prof-stat-balance">0 ₽</b></div>
+            <div class="stat-card"><span>Скинов на сайте</span><b id="prof-stat-onsite">0</b></div>
+            <div class="stat-card"><span>Выведено скинов</span><b id="prof-stat-withdrawn">0</b></div>
+            <div class="stat-card"><span>Открыто кейсов/паков</span><b id="prof-stat-opened">0</b></div>
+            <div class="stat-card"><span>Успешных апгрейдов</span><b id="prof-stat-upgrades">0</b></div>
+            <div class="stat-card"><span>Побед в дуэлях</span><b id="prof-stat-duels">0</b></div>
+          </div>
+        </div>
+
+        <div class="profile-subtabs-bar">
+          <button type="button" id="prof-subtab-onsite" class="count-chip active" onclick="switchProfileSubtab('onsite')">
+            Скины на сайте (<span id="prof-onsite-count">0</span>)
+          </button>
+          <button type="button" id="prof-subtab-withdrawn" class="count-chip" onclick="switchProfileSubtab('withdrawn')">
+            Выведенные скины (<span id="prof-withdrawn-count">0</span>)
+          </button>
+          <div style="margin-left:auto;">
+            <select id="prof-sort" onchange="renderProfile()">
+              <option value="price-desc">Сначала дорогие</option>
+              <option value="price-asc">Сначала дешёвые</option>
+              <option value="rarity-desc">По редкости (высшие)</option>
+              <option value="rarity-asc">По редкости (низшие)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="prof-onsite-panel">
+          <div id="profile-onsite-grid" class="cards-grid collection-compact-grid"></div>
+        </div>
+
+        <div id="prof-withdrawn-panel" class="hidden">
+          <div id="profile-withdrawn-grid" class="cards-grid collection-compact-grid"></div>
+        </div>
       </section>
 
       <!-- КРАФТЫ -->
