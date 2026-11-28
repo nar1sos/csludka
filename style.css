@@ -233,7 +233,7 @@ select, input[type="text"], input[type="number"], input[type="password"] {
 .rar-colors-inline { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .rar-colors-inline input[type="color"] { width: 34px; height: 28px; padding: 0; border: none; background: transparent; cursor: pointer; }
 .admin-rarities-grid, .admin-cases-manage-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-top: 12px; }
-.rar-manage-card { background: var(--rar-gradient); border: 2px solid var(--rar-color); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; cursor: grab; }
+.rar-manage-card { background: var(--rar-gradient); border: 2px solid var(--rar-color); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; cursor: grab; color: #ffffff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
 .rar-manage-card.drag-over, .admin-cat-row.drag-over, .card-wrap.drag-over { outline: 2px dashed var(--accent-gold); }
 .rar-manage-top { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 12px; }
 .rar-chance-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
