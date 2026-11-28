@@ -496,6 +496,15 @@
           <!-- СОЗДАТЬ КЕЙС -->
           <div class="admin-block">
             <h3>Создать кейс</h3>
+            <div class="ai-case-builder-box" style="margin-bottom:14px;padding:12px 14px;border:1px solid rgba(245,185,21,0.35);border-radius:12px;background:rgba(245,185,21,0.05);">
+              <div style="font-size:13px;font-weight:800;color:var(--accent-gold);margin-bottom:8px;">✨ Умный сборщик кейса (по запросу)</div>
+              <div class="form-row" style="margin:6px 0;">
+                <input type="text" id="ai-case-prompt" placeholder="Например: Сделай красный кейс, дешёвый калаш и авик, ножи..." style="flex:1;min-width:260px;" onkeydown="if(event.key==='Enter'){event.preventDefault();buildCaseFromPrompt();}">
+                <input type="number" id="ai-case-custom-price" placeholder="Цена ₽ (необяз.)" min="1" style="width:160px;">
+                <button type="button" class="primary-btn" onclick="buildCaseFromPrompt()">✨ Собрать кейс</button>
+              </div>
+              <div id="ai-case-status" class="hint-text" style="margin-top:4px;font-weight:700;"></div>
+            </div>
             <div class="card-creator-layout">
               <div>
                 <div class="form-row">
