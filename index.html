@@ -665,30 +665,28 @@
                     <button class="primary-btn" onclick="saveEditedCard()">Сохранить скин</button>
                     <button class="secondary-btn" style="color:#f87171;" onclick="deleteEditingCard()">Удалить скин</button>
                   </div>
+                  <div class="edit-panel-multi-box">
+                    <div class="bulk-price-toolbar" style="margin-bottom:8px;">
+                      <div class="bulk-price-info">
+                        <span>Выбрано для редактирования: <b id="admin-selected-cards-count">0</b></span>
+                        <button type="button" class="secondary-btn" onclick="clearSelectedAdminCards()">Снять выбор</button>
+                      </div>
+                      <div class="bulk-price-controls">
+                        <button type="button" class="primary-btn" onclick="saveAllSelectedIndividualSkins()">💾 Сохранить цены всех выбранных</button>
+                      </div>
+                    </div>
+                    <div class="form-row" style="margin-bottom:8px;">
+                      <input type="text" id="edit-multi-search" placeholder="Найти скины и кликнуть по ним..." oninput="renderEditPanelSkinSelector()">
+                      <select id="edit-multi-rarity" onchange="renderEditPanelSkinSelector()"></select>
+                    </div>
+                    <div id="edit-panel-skins-selector" class="edit-panel-skins-list"></div>
+                    <div id="edit-selected-individual-list" class="edit-individual-prices-list"></div>
+                  </div>
                 </div>
                 <div id="edit-card-preview" class="creator-preview-box"></div>
               </div>
             </div>
-                        <div id="admin-bulk-price-bar" class="bulk-price-toolbar">
-              <div class="bulk-price-info">
-                <label class="bulk-select-all-label">
-                  <input type="checkbox" id="admin-select-all-cards-cb" onchange="toggleSelectAllAdminCards(this.checked)">
-                  <span>Выбрать все</span>
-                </label>
-                <span>Выбрано: <b id="admin-selected-cards-count">0</b></span>
-                <button type="button" class="secondary-btn" onclick="clearSelectedAdminCards()">Снять выбор</button>
-              </div>
-              <div class="bulk-price-controls">
-                <select id="admin-bulk-price-mode">
-                  <option value="set">Задать цену (₽)</option>
-                  <option value="mult">Умножить на (×)</option>
-                  <option value="add">Прибавить / убавить (±₽)</option>
-                </select>
-                <input type="number" id="admin-bulk-price-value" step="any" placeholder="Например: 250 или 1.2">
-                <button type="button" class="primary-btn" onclick="applyBulkPriceToSelectedCards()">💰 Применить цену</button>
-              </div>
-            </div>
-            <div id="admin-all-cards" class="cards-grid small-grid"></div>
+                        <div id="admin-all-cards" class="cards-grid small-grid"></div>
           </div>
         </div>
       </section>
