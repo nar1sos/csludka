@@ -125,7 +125,7 @@
         <div class="upgrade-arena">
           <div class="upgrade-slot-box">
             <div class="slot-label">Твой скин</div>
-            <div id="upgrade-source-slot">Выбери скин снизу</div>
+            <div id="upgrade-source-slot" class="upgrade-multi-slot">Выбери от 1 до 5 скинов снизу</div>
           </div>
 
           <div class="upgrade-wheel-box">
@@ -160,7 +160,7 @@
         <div class="upgrade-inventories">
           <div class="inv-column">
             <div class="section-header">
-              <h3>Твой инвентарь</h3>
+              <h3>Твой инвентарь (<span id="upg-selected-count">0</span>/5 выбрано)</h3>
               <select id="upg-inv-sort" onchange="renderUpgradeMyInventory()">
                 <option value="price-desc">Сначала дорогие</option>
                 <option value="price-asc">Сначала дешёвые</option>
