@@ -856,3 +856,109 @@ select, input[type="text"], input[type="number"], input[type="password"] {
   width: 120px;
   padding: 6px 8px;
 }
+
+
+/* ПЛАШКА ЗАМЕНЫ СКИНА В ПРОФИЛЕ */
+.profile-swap-modal-card {
+  width: min(860px, 95vw);
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+}
+.profile-swap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+  overflow-y: auto;
+  padding: 4px;
+}
+.swap-candidate-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--rar-gradient, linear-gradient(155deg, #252934 0%, #12141a 100%));
+  border: 2px solid var(--rar-color, rgba(255, 255, 255, 0.16));
+}
+.swap-candidate-img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+  border-radius: 8px;
+  background: rgba(10, 12, 18, 0.45);
+}
+.swap-candidate-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.25;
+}
+.swap-candidate-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: #e2e8f0;
+}
+.swap-candidate-price {
+  font-weight: 800;
+  color: var(--accent-gold);
+}
+
+
+/* ВЫБОР ОТ 1 ДО 5 СКИНОВ В АПГРЕЙДЕ */
+.upgrade-multi-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-height: 150px;
+  justify-content: center;
+  align-items: center;
+}
+.upg-selected-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 6px;
+  width: 100%;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.upg-mini-chip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(245, 185, 21, 0.45);
+  cursor: pointer;
+  font-size: 10px;
+  text-align: center;
+}
+.upg-mini-chip img {
+  width: 52px;
+  height: 36px;
+  object-fit: contain;
+}
+.upg-mini-chip-title {
+  width: 100%;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.upg-mini-chip-price {
+  color: var(--accent-gold);
+  font-weight: 800;
+}
+.upg-total-value-badge {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--accent-gold);
+}
