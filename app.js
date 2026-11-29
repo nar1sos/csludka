@@ -1352,6 +1352,121 @@ function withdrawSkinFromInventory(uid) {
   if (document.getElementById('tab-profile')?.classList.contains('active')) renderProfile();
 }
 
+
+let activeSwapSourceUid = null;
+
+function openProfileSwapModal(uid) {
+  const modal = document.getElementById('profile-swap-modal');
+  const grid = document.getElementById('profile-swap-candidates-grid');
+  if (!modal || !grid) return;
+
+  const invItem = (state.inventory || []).find(it => it.uid === uid);
+  if (!invItem) return;
+  const srcCard = getCardById(invItem.cardId);
+  if (!srcCard) return;
+
+  activeSwapSourceUid = uid;
+  const srcEd = invItem.edition || 'normal';
+  const srcWr = invItem.wear || 'FN';
+  const maxPrice = getSkinPrice(srcCard, srcEd, srcWr);
+
+  const titleEl = document.getElementById('swap-source-skin-title');
+  const priceEl = document.getElementById('swap-source-skin-price');
+  if (titleEl) titleEl.textContent = formatSkinTitle(srcCard);
+  if (priceEl) priceEl.textContent = formatRubPrice(maxPrice);
+
+  // Подбираем кандидатов с ценой <= maxPrice (дороже нельзя), исключая сам исходный предмет
+  const candidates = [];
+  for (const card of (state.cards || [])) {
+    if (!card || !card.id) continue;
+    const editionsToCheck = ['normal'];
+    if (card.hasStatTrak === true) editionsToCheck.push('stattrak');
+
+    for (const ed of editionsToCheck) {
+      if (card.id === srcCard.id && ed === srcEd && srcWr === 'FN') continue;
+      const candPrice = getSkinPrice(card, ed, 'FN');
+      if (candPrice <= maxPrice) {
+        candidates.push({
+          card,
+          edition: ed,
+          wear: 'FN',
+          price: candPrice
+        });
+      }
+    }
+  }
+
+  candidates.sort((a, b) => b.price - a.price);
+
+  if (!candidates.length) {
+    grid.innerHTML = `<div class="hint-text" style="grid-column:1/-1;text-align:center;padding:14px;">Нет скинов такой же стоимости или дешевле</div>`;
+  } else {
+    grid.innerHTML = candidates.map(c => {
+      const rar = getRarityObj(c.card.rarity);
+      const gradCSS = buildRarityGradientCSS(rar);
+      const stPrefix = c.edition === 'stattrak' ? 'ST ' : '';
+      return `
+        <div class="swap-candidate-card" style="--rar-color:${rar?.color || '#4b69ff'};--rar-gradient:${gradCSS};">
+          <img class="swap-candidate-img" loading="lazy" decoding="async"
+               src="${c.card.img}" alt="${formatSkinTitle(c.card)}"
+               onerror="this.src='https://placehold.co/320x200/181a20/ffffff?text=CS+SKIN'">
+          <div class="swap-candidate-title">${stPrefix}${formatSkinTitle(c.card)}</div>
+          <div class="swap-candidate-meta">
+            <span>${rar?.name || ''}</span>
+            <span class="swap-candidate-price">${formatRubPrice(c.price)}</span>
+          </div>
+          <button type="button" class="primary-btn" style="width:100%;padding:6px 8px;font-size:12px;"
+                  onclick="confirmProfileSkinSwap('${c.card.id}', '${c.edition}', '${c.wear}')">
+            Выбрать
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  SoundFX.click();
+  modal.classList.remove('hidden');
+}
+
+function closeProfileSwapModal(event) {
+  if (event && event.target && event.target.id !== 'profile-swap-modal') return;
+  activeSwapSourceUid = null;
+  document.getElementById('profile-swap-modal')?.classList.add('hidden');
+}
+
+function confirmProfileSkinSwap(targetCardId, targetEdition = 'normal', targetWear = 'FN') {
+  if (!activeSwapSourceUid) return;
+  const idx = (state.inventory || []).findIndex(it => it.uid === activeSwapSourceUid);
+  if (idx === -1) return;
+
+  const srcItem = state.inventory[idx];
+  const srcCard = getCardById(srcItem.cardId);
+  const targetCard = getCardById(targetCardId);
+  if (!srcCard || !targetCard) return;
+
+  const srcPrice = getSkinPrice(srcCard, srcItem.edition || 'normal', srcItem.wear || 'FN');
+  const safeEd = (targetEdition === 'stattrak' && targetCard.hasStatTrak === true) ? 'stattrak' : 'normal';
+  const safeWr = targetWear || 'FN';
+  const candPrice = getSkinPrice(targetCard, safeEd, safeWr);
+
+  // Строгая проверка: дороже исходного скина менять нельзя
+  if (candPrice > srcPrice) return;
+
+  state.inventory[idx] = {
+    ...srcItem,
+    cardId: targetCard.id,
+    edition: safeEd,
+    wear: safeWr
+  };
+
+  activeSwapSourceUid = null;
+  document.getElementById('profile-swap-modal')?.classList.add('hidden');
+  SoundFX.trade();
+  saveState(false);
+  renderProfile();
+  renderCollection();
+}
+
 function returnWithdrawnSkinToSite(uid) {
   const idx = state.withdrawn.findIndex(x => x.uid === uid);
   if (idx === -1) return;
@@ -1434,11 +1549,9 @@ function renderProfile() {
   document.getElementById('profile-onsite-grid').innerHTML = sortItems(onsiteMapped, sortMode).map(item => {
     const ed = item.edition || 'normal';
     const wr = item.wear || 'FN';
-    const price = getSkinPrice(item.card, ed, wr);
     const actionsHTML = `
       <div class="inv-tile-actions">
-        <button class="secondary-btn inv-sell-btn" onclick="event.stopPropagation(); sellInventoryCardFromProfile('${item.uid}')">Продать за ${formatRubPrice(price)}</button>
-        <button class="secondary-btn inv-withdraw-btn" onclick="event.stopPropagation(); withdrawSkinFromInventory('${item.uid}')">Вывести</button>
+        <button class="secondary-btn inv-swap-btn" onclick="event.stopPropagation(); openProfileSwapModal('${item.uid}')">Заменить</button>
       </div>
     `;
     return createSkinTileHTML(item.card, ed, wr, {
