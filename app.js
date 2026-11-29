@@ -1863,6 +1863,18 @@ function adminQuickGiveBalance(amount) {
   adminGiveBalance('add');
 }
 
+function adminDeleteAllMoney() {
+  if (!confirm('Обнулить весь баланс (сделать 0 ₽)?')) return;
+  const target = (document.getElementById('admin-balance-target')?.value || '').trim();
+  if (target) state.nickname = target;
+  state.balance = 0;
+  SoundFX.click();
+  saveState(false);
+  updateBalanceUI();
+  if (document.getElementById('tab-profile')?.classList.contains('active')) renderProfile();
+  setAdminBalanceStatus(`Баланс ${state.nickname}: 0 ₽`);
+}
+
 function saveCloudConfig() {
   SoundFX.click();
   state.cloud.binId = document.getElementById('cfg-bin-id').value.trim();
