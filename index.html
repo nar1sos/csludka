@@ -744,5 +744,20 @@
 
   <script src="data.js"></script>
   <script src="app.js"></script>
+
+  <!-- МОДАЛКА ЗАМЕНЫ СКИНА В ПРОФИЛЕ -->
+  <div id="profile-swap-modal" class="modal-overlay hidden" onclick="closeProfileSwapModal(event)">
+    <div class="modal-card profile-swap-modal-card" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <h3>Замена скина: <span id="swap-source-skin-title"></span> (<span id="swap-source-skin-price"></span>)</h3>
+        <button type="button" class="secondary-btn" onclick="closeProfileSwapModal()">✕</button>
+      </div>
+      <div class="hint-text" style="margin-bottom:10px;">
+        Доступны скины такой же стоимости или дешевле (дороже выбранного скина не предлагаются).
+      </div>
+      <div id="profile-swap-candidates-grid" class="profile-swap-grid"></div>
+    </div>
+  </div>
+
 </body>
 </html>
