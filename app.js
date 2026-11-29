@@ -865,6 +865,26 @@ function formatUpgradeChanceText(chance) {
   return chance.toFixed(2).replace(/\.00$/, '') + '%';
 }
 
+let upgSelectedSourceUids = [];
+const UPG_MAX_SOURCE_SKINS = 5;
+
+function getValidUpgradeSourceItems() {
+  if (!Array.isArray(upgSelectedSourceUids)) upgSelectedSourceUids = [];
+  const invMap = new Map((state.inventory || []).map(it => [it.uid, it]));
+  const cleaned = [];
+  for (const uid of upgSelectedSourceUids) {
+    if (cleaned.length >= UPG_MAX_SOURCE_SKINS) break;
+    if (cleaned.includes(uid)) continue;
+    const item = invMap.get(uid);
+    if (!item) continue;
+    const card = getCardById(item.cardId);
+    if (!card) continue;
+    cleaned.push({ item, card });
+  }
+  upgSelectedSourceUids = cleaned.map(x => x.item.uid);
+  return cleaned;
+}
+
 function renderUpgradeUI() {
   renderUpgradeMyInventory();
   renderUpgradeTargets();
@@ -872,9 +892,13 @@ function renderUpgradeUI() {
 }
 
 function renderUpgradeMyInventory() {
+  getValidUpgradeSourceItems();
   const sortMode = document.getElementById('upg-inv-sort').value;
   const mapped = state.inventory.map(item => ({ ...item, card: getCardById(item.cardId) })).filter(x => x.card);
   const sorted = sortItems(mapped, sortMode);
+
+  const cntEl = document.getElementById('upg-selected-count');
+  if (cntEl) cntEl.textContent = String(upgSelectedSourceUids.length);
 
   const grid = document.getElementById('upgrade-my-cards');
   grid.innerHTML = '';
@@ -882,7 +906,7 @@ function renderUpgradeMyInventory() {
     const d = document.createElement('div');
     d.innerHTML = createSkinTileHTML(item.card, item.edition || 'normal', item.wear || 'FN', {
       variantClass: 'upg-my-tile',
-      isSelected: item.uid === upgSelectedSourceUid,
+      isSelected: upgSelectedSourceUids.includes(item.uid),
       extraAttr: `data-upg-uid="${item.uid}"`,
       clickAttr: `onclick="selectUpgradeSource('${item.uid}')"`
     });
@@ -1009,8 +1033,20 @@ function renderUpgradeTargets() {
 function selectUpgradeSource(uid) {
   if (isUpgrading) return;
   SoundFX.click();
-  upgSelectedSourceUid = uid;
-  document.querySelectorAll('#upgrade-my-cards .upg-my-tile').forEach(el => el.classList.toggle('selected', el.dataset.upgUid === uid));
+  const idx = upgSelectedSourceUids.indexOf(uid);
+  if (idx !== -1) {
+    upgSelectedSourceUids.splice(idx, 1);
+  } else {
+    if (upgSelectedSourceUids.length >= UPG_MAX_SOURCE_SKINS) {
+      return;
+    }
+    upgSelectedSourceUids.push(uid);
+  }
+  document.querySelectorAll('#upgrade-my-cards .upg-my-tile').forEach(el => {
+    el.classList.toggle('selected', upgSelectedSourceUids.includes(el.dataset.upgUid));
+  });
+  const cntEl = document.getElementById('upg-selected-count');
+  if (cntEl) cntEl.textContent = String(upgSelectedSourceUids.length);
   updateUpgradeSlotsAndChance();
 }
 
@@ -1032,17 +1068,41 @@ function updateUpgradeSlotsAndChance() {
   const chanceText = document.getElementById('upgrade-chance-text');
   const circle = document.getElementById('upgrade-circle');
 
-  const srcItem = state.inventory.find(x => x.uid === upgSelectedSourceUid);
-  const srcCard = srcItem ? getCardById(srcItem.cardId) : null;
+  const selectedSources = getValidUpgradeSourceItems();
   const tgtCard = upgSelectedTargetId ? getCardById(upgSelectedTargetId) : null;
 
-  srcSlot.innerHTML = srcCard ? createCardHTML(srcCard, srcItem.edition || 'normal', srcItem.wear || 'FN') : 'Выбери скин снизу';
+  const totalSourcePrice = selectedSources.reduce((sum, entry) => {
+    return sum + getSkinPrice(entry.card, entry.item.edition || 'normal', entry.item.wear || 'FN');
+  }, 0);
+
+  if (!selectedSources.length) {
+    srcSlot.innerHTML = 'Выбери от 1 до 5 скинов снизу';
+  } else if (selectedSources.length === 1) {
+    const only = selectedSources[0];
+    srcSlot.innerHTML = createCardHTML(only.card, only.item.edition || 'normal', only.item.wear || 'FN');
+  } else {
+    srcSlot.innerHTML = `
+      <div class="upg-total-value-badge">Скинов: ${selectedSources.length}/5 • Сумма: ${formatRubPrice(totalSourcePrice)}</div>
+      <div class="upg-selected-list">
+        ${selectedSources.map(entry => {
+          const p = getSkinPrice(entry.card, entry.item.edition || 'normal', entry.item.wear || 'FN');
+          return `
+            <div class="upg-mini-chip" title="Нажми, чтобы убрать" onclick="selectUpgradeSource('${entry.item.uid}')">
+              <img src="${entry.card.img}" alt="${formatSkinTitle(entry.card)}" onerror="this.src='https://placehold.co/120x80/181a20/ffffff?text=CS'">
+              <div class="upg-mini-chip-title">${formatSkinTitle(entry.card)}</div>
+              <div class="upg-mini-chip-price">${formatRubPrice(p)}</div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
   tgtSlot.innerHTML = tgtCard ? createCardHTML(tgtCard, upgSelectedTargetEdition, upgSelectedTargetWear) : 'Выбери цель справа';
 
-  if (srcCard && tgtCard) {
-    const sPrice = getSkinPrice(srcCard, srcItem.edition || 'normal', srcItem.wear || 'FN');
+  if (selectedSources.length > 0 && tgtCard) {
     const tPrice = getSkinPrice(tgtCard, upgSelectedTargetEdition, upgSelectedTargetWear);
-    const chance = calculateUpgradeChance(sPrice, tPrice);
+    const chance = calculateUpgradeChance(totalSourcePrice, tPrice);
     chanceText.textContent = formatUpgradeChanceText(chance);
     const deg = (chance / 100) * 360;
     circle.style.background = `conic-gradient(var(--accent-gold) 0deg ${deg}deg, #262934 ${deg}deg 360deg)`;
@@ -1056,15 +1116,18 @@ function updateUpgradeSlotsAndChance() {
 
 function executeUpgrade() {
   if (isUpgrading) return;
-  const srcIdx = state.inventory.findIndex(x => x.uid === upgSelectedSourceUid);
-  if (srcIdx === -1) return;
-  const srcItem = state.inventory[srcIdx];
-  const srcCard = getCardById(srcItem.cardId);
+  const selectedSources = getValidUpgradeSourceItems();
+  if (!selectedSources.length) return;
   const tgtCard = getCardById(upgSelectedTargetId);
-  if (!srcCard || !tgtCard) return;
+  if (!tgtCard) return;
+
+  const uidsToConsume = new Set(selectedSources.map(entry => entry.item.uid));
+  const totalSourcePrice = selectedSources.reduce((sum, entry) => {
+    return sum + getSkinPrice(entry.card, entry.item.edition || 'normal', entry.item.wear || 'FN');
+  }, 0);
 
   const chance = calculateUpgradeChance(
-    getSkinPrice(srcCard, srcItem.edition || 'normal', srcItem.wear || 'FN'),
+    totalSourcePrice,
     getSkinPrice(tgtCard, upgSelectedTargetEdition, upgSelectedTargetWear)
   );
 
@@ -1085,8 +1148,12 @@ function executeUpgrade() {
 
   setTimeout(() => {
     isUpgrading = false;
-    state.inventory.splice(srcIdx, 1);
-    upgSelectedSourceUid = null;
+    state.inventory = (state.inventory || []).filter(it => !uidsToConsume.has(it.uid));
+    if (uidsToConsume.has(tradeMyOfferUids)) tradeMyOfferUids = [];
+    tradeMyOfferUids = tradeMyOfferUids.filter(id => !uidsToConsume.has(id));
+    craftSelectedUids = craftSelectedUids.filter(id => !uidsToConsume.has(id));
+    upgSelectedSourceUids = [];
+
     const msg = document.getElementById('upgrade-result-msg');
     if (chance > 0 && roll < chance) {
       SoundFX.upgradeSuccess();
@@ -1095,7 +1162,7 @@ function executeUpgrade() {
       msg.innerHTML = `<span style="color:#4ade80;font-weight:800;">УСПЕХ! Выпал ${formatSkinTitle(tgtCard)}</span>`;
     } else {
       SoundFX.upgradeFail();
-      msg.innerHTML = `<span style="color:#f87171;font-weight:800;">НЕУДАЧА! Скин сгорел</span>`;
+      msg.innerHTML = `<span style="color:#f87171;font-weight:800;">НЕУДАЧА! Скины сгорели</span>`;
     }
     saveState(false);
     renderUpgradeMyInventory();
@@ -1342,7 +1409,7 @@ function withdrawSkinFromInventory(uid) {
   item.withdrawnAt = Date.now();
   state.withdrawn.push(item);
 
-  if (upgSelectedSourceUid === uid) upgSelectedSourceUid = null;
+  upgSelectedSourceUids = upgSelectedSourceUids.filter(id => id !== uid);
   tradeMyOfferUids = tradeMyOfferUids.filter(id => id !== uid);
   craftSelectedUids = craftSelectedUids.filter(id => id !== uid);
 
