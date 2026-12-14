@@ -1,764 +1,3016 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CS LUDKA — Case & Skin Simulator</title>
-  <link rel="stylesheet" href="style.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HLTV.org - The home of competitive Counter-Strike</title>
+  <style>
+    :root {
+      --bg-page: #1b1f23;
+      --bg-nav: #2d3844;
+      --bg-nav-hover: #384654;
+      --bg-box: #2d3844;
+      --bg-box-dark: #252f38;
+      --bg-box-light: #364351;
+      --bg-row-alt: #28323c;
+      --border-color: #3e4c5a;
+      --border-dark: #1d242b;
+      --text-main: #d8dee4;
+      --text-muted: #8c9aa8;
+      --text-white: #ffffff;
+      --accent-blue: #4a90e2;
+      --accent-link: #6bb0ff;
+      --green-win: #48a848;
+      --green-bg: #1d5e24;
+      --red-loss: #e05252;
+      --red-bg: #6e1c1c;
+      --gold: #f5b942;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Open Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-size: 12px;
+      line-height: 1.4;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--text-white);
+    }
+
+    /* TOP NAVBAR */
+    .navbar {
+      background-color: var(--bg-nav);
+      border-bottom: 1px solid var(--border-dark);
+      height: 42px;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+    }
+
+    .navbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      height: 100%;
+    }
+
+    .nav-item {
+      height: 100%;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      color: #c5d0db;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+      border-right: 1px solid rgba(255,255,255,0.04);
+      transition: background 0.15s, color 0.15s;
+      user-select: none;
+    }
+
+    .nav-item:hover, .nav-item.active {
+      background-color: var(--bg-nav-hover);
+      color: var(--text-white);
+      border-bottom: 2px solid var(--accent-blue);
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      background: #1f272f;
+      border: 1px solid var(--border-color);
+      border-radius: 2px;
+      padding: 2px 6px;
+    }
+
+    .search-box input {
+      background: transparent;
+      border: none;
+      outline: none;
+      width: 130px;
+      font-size: 11px;
+      color: var(--text-white);
+    }
+
+    .admin-toggle-btn {
+      background: #3a4756;
+      border: 1px solid #526478;
+      color: #e2e8f0;
+      padding: 4px 10px;
+      border-radius: 2px;
+      font-weight: 700;
+      font-size: 11px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+
+    .admin-toggle-btn.active {
+      background: #c93b3b;
+      border-color: #ff6b6b;
+      color: #fff;
+      box-shadow: 0 0 10px rgba(201, 59, 59, 0.5);
+    }
+
+    /* ADMIN TOOLBAR */
+    .admin-bar {
+      background: #23191c;
+      border-bottom: 2px solid #c93b3b;
+      padding: 8px 12px;
+      display: none;
+    }
+
+    .admin-bar.visible {
+      display: block;
+    }
+
+    .admin-bar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .admin-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn {
+      background: #394856;
+      border: 1px solid #4e6173;
+      color: #fff;
+      padding: 4px 9px;
+      border-radius: 2px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover { background: #465869; }
+    .btn-primary { background: #2d6cb5; border-color: #4688d6; }
+    .btn-primary:hover { background: #377bc9; }
+    .btn-success { background: #2b7a38; border-color: #3d9e4d; }
+    .btn-success:hover { background: #349143; }
+    .btn-danger { background: #9e2a2a; border-color: #c93b3b; }
+    .btn-danger:hover { background: #bd3535; }
+    .btn-sm { padding: 2px 6px; font-size: 10px; }
+
+    /* MAIN SHELL & HEADER */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 10px 40px 10px;
+    }
+
+    .top-brand-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+    }
+
+    .hltv-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .hltv-logo-icon {
+      width: 38px;
+      height: 38px;
+      background: #337ab7;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 18px;
+      color: #fff;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hltv-logo-icon::after {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border: 3px solid #fff;
+      border-radius: 50%;
+    }
+
+    .hltv-logo-text {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: #ffffff;
+    }
+
+    .top-ticker-matches {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ticker-match {
+      background: #14181c;
+      border: 1px solid #323e4a;
+      padding: 4px 10px;
+      min-width: 185px;
+      cursor: pointer;
+    }
+
+    .ticker-match:hover { border-color: var(--accent-blue); }
+
+    .ticker-meta {
+      font-size: 10px;
+      color: #f5b942;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 2px;
+    }
+
+    .ticker-team {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    /* 3-COLUMN LAYOUT */
+    .layout-grid {
+      display: grid;
+      grid-template-columns: 185px 1fr 225px;
+      gap: 12px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .layout-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* SIDEBAR WIDGETS */
+    .widget {
+      background: var(--bg-box);
+      border: 1px solid var(--border-dark);
+      margin-bottom: 12px;
+    }
+
+    .widget-header {
+      background: var(--bg-box-dark);
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #a9b7c6;
+      border-bottom: 1px solid var(--border-dark);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .potw-card {
+      background: linear-gradient(135deg, #252f38 0%, #1a2128 100%);
+      padding: 10px 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border-dark);
+    }
+
+    .potw-card img {
+      width: 54px;
+      height: 54px;
+      object-fit: cover;
+      border-radius: 2px;
+      background: #1b1f23;
+    }
+
+    .potw-info .name {
+      font-weight: 700;
+      font-size: 13px;
+      color: #fff;
+    }
+
+    .potw-info .sub {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .potw-info .stat {
+      margin-top: 4px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .side-list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 8px;
+      border-bottom: 1px solid rgba(0,0,0,0.22);
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .side-list-row:hover {
+      background: var(--bg-box-light);
+    }
+
+    .side-list-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .team-logo-xs {
+      width: 16px;
+      height: 16px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .team-logo-sm {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .team-logo-lg {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+    }
+
+    .widget-footer-btn {
+      display: block;
+      text-align: center;
+      padding: 6px;
+      background: var(--bg-box-light);
+      color: #d8dee4;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .widget-footer-btn:hover {
+      background: #425162;
+      color: #fff;
+    }
+
+    /* RIGHT SIDEBAR MATCHES & ACTIVITY */
+    .match-side-row {
+      padding: 5px 8px;
+      border-bottom: 1px solid rgba(0,0,0,0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-size: 11px;
+    }
+
+    .match-side-row:hover {
+      background: var(--bg-box-light);
+    }
+
+    .match-side-teams {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .match-side-team {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .match-side-score {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      font-weight: 700;
+      font-size: 11px;
+      margin-left: 6px;
+    }
+
+    .score-win { color: #5ec25e; }
+    .score-loss { color: #8c9aa8; }
+
+    .forum-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 8px;
+      border-bottom: 1px solid rgba(0,0,0,0.2);
+      font-size: 11px;
+      color: #b7c4d1;
+    }
+
+    .forum-row:hover { background: var(--bg-box-light); }
+
+    .forum-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 175px;
+    }
+
+    /* CENTER CONTENT ELEMENTS */
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      margin: 10px 0 6px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .hero-banner {
+      position: relative;
+      height: 215px;
+      background: #14181d;
+      border: 1px solid var(--border-dark);
+      overflow: hidden;
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+
+    .hero-banner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.72;
+      transition: transform 0.3s;
+    }
+
+    .hero-banner:hover img { transform: scale(1.02); }
+
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(16,20,25,0.92) 0%, rgba(16,20,25,0.35) 65%, transparent 100%);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    .hero-tag {
+      display: inline-block;
+      background: var(--accent-blue);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      text-transform: uppercase;
+      width: fit-content;
+      margin-bottom: 6px;
+    }
+
+    .hero-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: #fff;
+      max-width: 440px;
+      line-height: 1.15;
+    }
+
+    .hero-sub {
+      color: #cbd5e1;
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    .news-list {
+      background: var(--bg-box);
+      border: 1px solid var(--border-dark);
+      margin-bottom: 14px;
+    }
+
+    .news-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-bottom: 1px solid rgba(0,0,0,0.25);
+      cursor: pointer;
+    }
+
+    .news-item:hover { background: var(--bg-box-light); }
+
+    .news-item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      color: #e6ecf2;
+    }
+
+    .news-item-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 10px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .featured-news-card {
+      background: var(--bg-box);
+      border: 1px solid var(--border-dark);
+      display: flex;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+
+    .featured-news-card:hover { background: var(--bg-box-light); }
+
+    .featured-news-card img {
+      width: 175px;
+      height: 100px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .featured-news-body {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .featured-news-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .featured-news-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* WORLD RANKING PAGE */
+    .ranking-tabs {
+      display: flex;
+      background: var(--bg-box-dark);
+      border: 1px solid var(--border-dark);
+      margin-bottom: 12px;
+    }
+
+    .ranking-tab {
+      flex: 1;
+      padding: 10px;
+      text-align: center;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-right: 1px solid var(--border-dark);
+    }
+
+    .ranking-tab.active {
+      background: var(--bg-box);
+      color: #fff;
+      border-bottom: 2px solid var(--accent-blue);
+    }
+
+    .rank-card {
+      background: var(--bg-box);
+      border: 1px solid var(--border-dark);
+      margin-bottom: 6px;
+      transition: transform 0.1s, border-color 0.15s;
+    }
+
+    .rank-card.draggable {
+      cursor: grab;
+      border-left: 3px solid #f5b942;
+    }
+
+    .rank-card.drag-over {
+      border-top: 2px solid var(--accent-blue);
+    }
+
+    .rank-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      cursor: pointer;
+    }
+
+    .rank-header:hover { background: var(--bg-box-light); }
+
+    .rank-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .rank-pos {
+      font-size: 14px;
+      font-weight: 800;
+      color: #a9b7c6;
+      width: 28px;
+    }
+
+    .rank-team-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .rank-points {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .rank-lineup-preview {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .rank-roster-expanded {
+      background: var(--bg-box-dark);
+      padding: 12px;
+      border-top: 1px solid var(--border-dark);
+    }
+
+    .roster-grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 680px) {
+      .roster-grid-5 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .player-tile {
+      background: var(--bg-box);
+      border: 1px solid var(--border-color);
+      text-align: center;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .player-tile:hover { border-color: var(--accent-blue); }
+
+    .player-tile img {
+      width: 100%;
+      height: 105px;
+      object-fit: cover;
+      background: #1b2229;
+      display: block;
+    }
+
+    .player-tile-nick {
+      padding: 5px 4px;
+      font-weight: 700;
+      font-size: 11px;
+      color: #fff;
+      background: #232c35;
+      border-top: 1px solid var(--border-dark);
+    }
+
+    /* PLAYER & TEAM PROFILE */
+    .profile-header-box {
+      background: var(--bg-box);
+      border: 1px solid var(--border-dark);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .player-top-flex {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .player-avatar-big {
+      width: 135px;
+      height: 135px;
+      object-fit: cover;
+      background: #1e252c;
+      border: 1px solid var(--border-color);
+    }
+
+    .profile-meta-table {
+      width: 100%;
+      margin-top: 10px;
+      border-collapse: collapse;
+    }
+
+    .profile-meta-table td {
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .profile-meta-table td:last-child {
+      text-align: right;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .stat-bar-row {
+      margin-bottom: 8px;
+    }
+
+    .stat-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      margin-bottom: 3px;
+    }
+
+    .stat-bar-track {
+      height: 6px;
+      background: #1c232b;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .stat-bar-fill {
+      height: 100%;
+      background: var(--accent-blue);
+    }
+
+    .two-col-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .two-col-split { grid-template-columns: 1fr; }
+    }
+
+    /* TOURNAMENT BRACKETS (SWISS + PLAYOFFS) */
+    .event-hero {
+      background: linear-gradient(135deg, #6e1919 0%, #2b181d 100%);
+      border: 1px solid var(--border-dark);
+      padding: 24px 16px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .event-hero h1 {
+      font-size: 22px;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .event-meta-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--bg-box);
+      border: 1px solid var(--border-dark);
+      margin-bottom: 12px;
+    }
+
+    .event-meta-cell {
+      padding: 8px 12px;
+      border-right: 1px solid var(--border-dark);
+    }
+
+    .event-meta-cell span {
+      display: block;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .event-meta-cell strong {
+      font-size: 12px;
+      color: #fff;
+    }
+
+    .swiss-wrapper {
+      background: var(--bg-box);
+      border: 1px solid var(--border-dark);
+      padding: 12px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+
+    .swiss-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(128px, 1fr));
+      gap: 10px;
+      min-width: 660px;
+    }
+
+    .swiss-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .swiss-bucket {
+      background: var(--bg-box-dark);
+      border: 1px solid var(--border-color);
+      padding: 6px;
+    }
+
+    .swiss-bucket.qualified {
+      background: #14531b;
+      border-color: #2c8a37;
+    }
+
+    .swiss-bucket.eliminated {
+      background: #611818;
+      border-color: #9e2a2a;
+    }
+
+    .swiss-bucket-title {
+      text-align: center;
+      font-weight: 800;
+      font-size: 11px;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .swiss-match-card {
+      background: #2f3b47;
+      border: 1px solid #445363;
+      padding: 4px 6px;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+    }
+
+    .swiss-match-card:last-child { margin-bottom: 0; }
+
+    .swiss-team-chip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 700;
+    }
+
+    .swiss-team-chip.loser {
+      opacity: 0.45;
+      font-weight: 400;
+    }
+
+    .qualified-logos {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      padding: 6px 0;
+    }
+
+    .qualified-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.45);
+      border: 1px solid rgba(255,255,255,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* PLAYOFF BRACKET */
+    .playoff-wrapper {
+      background: var(--bg-box);
+      border: 1px solid var(--border-dark);
+      padding: 14px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+
+    .playoff-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(195px, 1fr));
+      gap: 22px;
+      min-width: 620px;
+    }
+
+    .playoff-round-title {
+      text-align: center;
+      font-weight: 700;
+      color: #b7c4d1;
+      margin-bottom: 12px;
+      font-size: 12px;
+    }
+
+    .playoff-matches-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      gap: 14px;
+      height: calc(100% - 28px);
+    }
+
+    .playoff-match-box {
+      background: #232c35;
+      border: 1px solid #425161;
+    }
+
+    .playoff-team-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      border-bottom: 1px solid #1b2229;
+      font-size: 11px;
+    }
+
+    .playoff-team-row:last-child { border-bottom: none; }
+
+    .playoff-team-row.winner {
+      border-left: 3px solid var(--green-win);
+      font-weight: 700;
+      color: #fff;
+      background: #293440;
+    }
+
+    .playoff-team-row.loser {
+      border-left: 3px solid var(--red-loss);
+      color: var(--text-muted);
+    }
+
+    /* MODALS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      padding: 15px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: var(--bg-box);
+      border: 1px solid var(--border-color);
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+    }
+
+    .modal-header {
+      background: var(--bg-box-dark);
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 13px;
+      color: #fff;
+      border-bottom: 1px solid var(--border-dark);
+    }
+
+    .modal-body { padding: 14px; }
+
+    .form-group { margin-bottom: 10px; }
+
+    .form-group label {
+      display: block;
+      font-size: 11px;
+      color: #b7c4d1;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .form-control {
+      width: 100%;
+      background: #1b2229;
+      border: 1px solid #445464;
+      padding: 6px 8px;
+      color: #fff;
+      border-radius: 2px;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .badge {
+      padding: 2px 5px;
+      border-radius: 2px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .badge-live { background: #c93b3b; color: #fff; }
+    .badge-upcoming { background: #364554; color: #cbd5e1; }
+    .badge-finished { background: #26592d; color: #9ae6a4; }
+
+    .flag { font-size: 13px; margin-right: 3px; }
+  </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="logo" onclick="switchTab('cases')">
-      CS<span class="logo-accent">LUDKA</span>
-    </div>
 
-    <nav class="nav-links">
-      <button class="nav-btn active" data-tab="cases" onclick="switchTab('cases')">Кейсы</button>
-      <button class="nav-btn" data-tab="packs" onclick="switchTab('packs')">Паки</button>
-      <button class="nav-btn" data-tab="upgrade" onclick="switchTab('upgrade')">Апгрейд</button>
-      <button class="nav-btn" data-tab="duels" onclick="switchTab('duels')">Дуэли</button>
-      <button class="nav-btn" data-tab="trade" onclick="switchTab('trade')">Трейды</button>
-      <button class="nav-btn" data-tab="collection" onclick="switchTab('collection')">Инвентарь</button>
-      <button class="nav-btn" data-tab="profile" onclick="switchTab('profile')">Профиль</button>
-      <button class="nav-btn" data-tab="craft" onclick="switchTab('craft')">Крафты</button>
-      <button class="nav-btn" data-tab="admin" onclick="switchTab('admin')">Админка</button>
-    </nav>
-
-    <div class="user-panel">
-      <button id="topbar-cloud-upload-btn" type="button" class="secondary-btn cloud-upload-btn" onclick="pushCatalogToCloud()" title="Залить в облако">☁ Залить в облако</button>
-      <input type="text" id="nickname-input" class="nick-input" placeholder="Никнейм" maxlength="18" onchange="saveNickname()">
-      <div class="balance-box">
-        <span class="balance-icon">₽</span>
-        <span id="user-balance">1500</span>
+  <!-- TOP NAVIGATION -->
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <div class="nav-links" id="main-nav">
+        <div class="nav-item active" data-page="news">News</div>
+        <div class="nav-item" data-page="matches">Matches</div>
+        <div class="nav-item" data-page="results">Results</div>
+        <div class="nav-item" data-page="events">Events</div>
+        <div class="nav-item" data-page="ranking">Ranking</div>
+        <div class="nav-item" data-page="players">Players</div>
+        <div class="nav-item" data-page="transfers">Transfers</div>
       </div>
-      <button id="sound-toggle-btn" class="secondary-btn" style="padding:7px 10px;" onclick="toggleSoundMute()" title="Звук">🔊</button>
+      <div class="nav-right">
+        <div class="search-box">
+          <input type="text" id="global-search" placeholder="Search teams, players..." />
+          <span style="color:#8c9aa8;font-size:11px;">🔍</span>
+        </div>
+        <button class="admin-toggle-btn" id="admin-toggle-btn" onclick="toggleAdminMode()">
+          <span id="admin-dot">⚪</span> <span id="admin-label">Admin: OFF</span>
+        </button>
+      </div>
     </div>
-  </header>
+  </nav>
 
-  <div class="workspace-layout">
-    <main class="container">
-      <!-- КЕЙСЫ -->
-      <section id="tab-cases" class="tab-content active">
-        <div id="cases-grid-view">
-          <div class="section-header">
-            <h2>Кейсы со скинами</h2>
-            <div class="sort-controls">
-              <select id="cases-sort" onchange="renderCasesList()">
-                <option value="price-asc">Сначала дешевле</option>
-                <option value="price-desc">Сначала дороже</option>
-              </select>
-            </div>
-          </div>
-          <div id="cases-list"></div>
+  <!-- ADMIN CONTROL PANEL -->
+  <div class="admin-bar" id="admin-bar">
+    <div class="admin-bar-inner">
+      <div style="font-weight:700;color:#ff8a8a;font-size:11px;">
+        🛠 РЕЖИМ АДМИНА АКТИВЕН (Все изменения сохраняются в localStorage)
+      </div>
+      <div class="admin-actions">
+        <button class="btn btn-primary" onclick="openModal('news')">+ Новость</button>
+        <button class="btn btn-primary" onclick="openModal('match')">+ Матч</button>
+        <button class="btn btn-primary" onclick="openModal('team')">+ Команда</button>
+        <button class="btn btn-primary" onclick="openModal('player')">+ Игрок</button>
+        <button class="btn btn-success" onclick="openModal('reshuffle')">⇄ Решафл (Трансфер)</button>
+        <button class="btn btn-primary" onclick="openModal('event')">+ Турнир (Сетка)</button>
+        <button class="btn" onclick="exportBackup()">⬇ Экспорт JSON</button>
+        <button class="btn" onclick="importBackupPrompt()">⬆ Импорт</button>
+        <button class="btn btn-danger" onclick="resetDatabase()">Сброс БД</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- BRAND & LIVE TICKER -->
+    <div class="top-brand-bar">
+      <div class="hltv-logo" onclick="navigateTo('news')">
+        <div class="hltv-logo-icon"></div>
+        <div class="hltv-logo-text">HLTV</div>
+      </div>
+      <div class="top-ticker-matches" id="top-ticker"></div>
+    </div>
+
+    <!-- MAIN 3-COLUMN LAYOUT -->
+    <div class="layout-grid">
+      <!-- LEFT SIDEBAR -->
+      <aside id="left-sidebar"></aside>
+
+      <!-- CENTER CONTENT -->
+      <main id="main-content"></main>
+
+      <!-- RIGHT SIDEBAR -->
+      <aside id="right-sidebar"></aside>
+    </div>
+  </div>
+
+  <!-- MODAL CONTAINER -->
+  <div class="modal-backdrop" id="modal-backdrop" onclick="closeModalOnBackdrop(event)">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span id="modal-title">Modal</span>
+        <button class="btn btn-sm btn-danger" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+<script>
+/* ==========================================================================
+   INITIAL SEED DATA
+   ========================================================================== */
+const STORAGE_KEY = 'hltv_clone_db_v1';
+
+const svgLogo = (bg, fg, text) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">
+      <rect width="80" height="80" rx="12" fill="${bg}"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="${fg}" font-family="Arial,sans-serif" font-weight="900" font-size="24">${text}</text>
+    </svg>`
+  )}`;
+
+const svgPlayer = (bg, nick) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${bg}"/>
+          <stop offset="100%" stop-color="#14191f"/>
+        </linearGradient>
+      </defs>
+      <rect width="200" height="200" fill="url(#g)"/>
+      <circle cx="100" cy="72" r="34" fill="#d8dee4" opacity="0.85"/>
+      <path d="M42 185 C42 135, 158 135, 158 185 Z" fill="#2c3742"/>
+      <text x="50%" y="176" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-weight="800" font-size="20">${nick}</text>
+    </svg>`
+  )}`;
+
+const heroBannerImg = `data:image/svg+xml;utf8,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="760" height="260" viewBox="0 0 760 260">
+    <defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#151b22"/>
+        <stop offset="55%" stop-color="#293645"/>
+        <stop offset="100%" stop-color="#6b1b1b"/>
+      </linearGradient>
+    </defs>
+    <rect width="760" height="260" fill="url(#bg)"/>
+    <circle cx="620" cy="120" r="95" fill="#f5b942" opacity="0.14"/>
+    <text x="480" y="110" fill="#ffffff" font-family="Arial,sans-serif" font-weight="900" font-size="44" opacity="0.9">FURIA</text>
+    <text x="480" y="152" fill="#f5b942" font-family="Arial,sans-serif" font-weight="800" font-size="24">MAJOR CHAMPIONS</text>
+  </svg>`
+)}`;
+
+const DEFAULT_DB = {
+  teams: [
+    { id: 'furia', name: 'FURIA', country: '🇧🇷', points: 1000, logo: svgLogo('#111111', '#ffffff', 'FUR'), coach: 'Sid "sidde" Macedo', streak: 10, winrate: '75.7%', weeksTop30: 179 },
+    { id: 'mouz', name: 'MOUZ', country: '🇪🇺', points: 733, logo: svgLogo('#b81d24', '#ffffff', 'MOUZ'), coach: 'sycrone', streak: 3, winrate: '66.2%', weeksTop30: 164 },
+    { id: 'spirit', name: 'Spirit', country: '🇷🇺', points: 630, logo: svgLogo('#1e242b', '#52c4b8', 'TS'), coach: 'hally', streak: 2, winrate: '71.4%', weeksTop30: 142 },
+    { id: 'vitality', name: 'Vitality', country: '🇫🇷', points: 607, logo: svgLogo('#d9b310', '#111111', 'VIT'), coach: 'XTQZZZ', streak: 1, winrate: '68.9%', weeksTop30: 210 },
+    { id: 'falcons', name: 'Falcons', country: '🇸🇦', points: 400, logo: svgLogo('#135c37', '#ffffff', 'FLC'), coach: 'zonic', streak: 4, winrate: '62.0%', weeksTop30: 95 },
+    { id: 'aurora', name: 'Aurora', country: '🇹🇷', points: 395, logo: svgLogo('#167a8c', '#ffffff', 'AUR'), coach: 'Fabre', streak: 2, winrate: '59.5%', weeksTop30: 64 },
+    { id: 'betboom', name: 'BETBOOM', country: '🇷🇺', points: 380, logo: svgLogo('#9e1b32', '#ffffff', 'BB'), coach: 'RAiLWAY', streak: 1, winrate: '57.8%', weeksTop30: 72 },
+    { id: 'navi', name: 'Natus Vincere', country: '🇺🇦', points: 357, logo: svgLogo('#f2c200', '#111111', 'NAVI'), coach: 'B1ad3', streak: 0, winrate: '64.1%', weeksTop30: 245 },
+    { id: 'g2', name: 'G2', country: '🇪🇺', points: 312, logo: svgLogo('#222222', '#e03c31', 'G2'), coach: 'TaZ', streak: 2, winrate: '61.0%', weeksTop30: 220 },
+    { id: '1win', name: '1win', country: '🇷🇺', points: 285, logo: svgLogo('#1a4b8c', '#ffffff', '1W'), coach: 'hooch', streak: 3, winrate: '63.4%', weeksTop30: 48 },
+    { id: 'nip', name: 'Ninjas in Pyjamas', country: '🇸🇪', points: 268, logo: svgLogo('#6b8e23', '#ffffff', 'NIP'), coach: 'Xizt', streak: 1, winrate: '54.2%', weeksTop30: 130 },
+    { id: 'fut', name: 'FUT', country: '🇪🇺', points: 255, logo: svgLogo('#4a3728', '#f5b942', 'FUT'), coach: 'kuben', streak: 0, winrate: '53.0%', weeksTop30: 29 }
+  ],
+  players: [
+    { id: 'p_fallen', nick: 'FalleN', realName: 'Gabriel Toledo', age: 35, country: '🇧🇷', teamId: 'furia', prize: '$1,290,500', rating: 1.08, firepower: 64, entrying: 52, trading: 58, opening: 60, closing: 65, sniping: 81, utility: 88, photo: svgPlayer('#2b3642', 'FalleN') },
+    { id: 'p_yuurih', nick: 'yuurih', realName: 'Yuri Santos', age: 26, country: '🇧🇷', teamId: 'furia', prize: '$640,200', rating: 1.14, firepower: 78, entrying: 63, trading: 74, opening: 62, closing: 71, sniping: 12, utility: 76, photo: svgPlayer('#2b3642', 'yuurih') },
+    { id: 'p_yekindar', nick: 'YEKINDAR', realName: 'Mareks Gaļinskis', age: 27, country: '🇱🇻', teamId: 'furia', prize: '$720,000', rating: 1.13, firepower: 82, entrying: 91, trading: 66, opening: 86, closing: 54, sniping: 15, utility: 69, photo: svgPlayer('#2b3642', 'YEKINDAR') },
+    { id: 'p_kscerato', nick: 'KSCERATO', realName: 'Kaike Cerato', age: 27, country: '🇧🇷', teamId: 'furia', prize: '$655,000', rating: 1.18, firepower: 84, entrying: 55, trading: 81, opening: 64, closing: 89, sniping: 18, utility: 73, photo: svgPlayer('#2b3642', 'KSCERATO') },
+    { id: 'p_molodoy', nick: 'molodoy', realName: 'Danil Golubenko', age: 21, country: '🇰🇿', teamId: 'furia', prize: '$541,724', rating: 1.19, firepower: 76, entrying: 47, trading: 47, opening: 61, closing: 60, sniping: 92, utility: 55, photo: svgPlayer('#314459', 'molodoy') },
+
+    { id: 'p_torzsi', nick: 'torzsi', realName: 'Ádám Torzsás', age: 24, country: '🇭🇺', teamId: 'mouz', prize: '$490,000', rating: 1.15, firepower: 75, entrying: 49, trading: 55, opening: 68, closing: 64, sniping: 89, utility: 61, photo: svgPlayer('#592226', 'torzsi') },
+    { id: 'p_spinx', nick: 'Spinx', realName: 'Lotan Giladi', age: 26, country: '🇮🇱', teamId: 'mouz', prize: '$910,000', rating: 1.17, firepower: 83, entrying: 62, trading: 77, opening: 67, closing: 84, sniping: 14, utility: 70, photo: svgPlayer('#592226', 'Spinx') },
+    { id: 'p_xertion', nick: 'xertioN', realName: 'Dorian Berman', age: 22, country: '🇮🇱', teamId: 'mouz', prize: '$465,000', rating: 1.14, firepower: 81, entrying: 84, trading: 68, opening: 79, closing: 61, sniping: 10, utility: 67, photo: svgPlayer('#592226', 'xertioN') },
+    { id: 'p_jimpphat', nick: 'Jimpphat', realName: 'Jimi Salo', age: 20, country: '🇫🇮', teamId: 'mouz', prize: '$440,000', rating: 1.16, firepower: 79, entrying: 53, trading: 78, opening: 60, closing: 86, sniping: 16, utility: 75, photo: svgPlayer('#592226', 'Jimpphat') },
+    { id: 'p_brollan', nick: 'Brollan', realName: 'Ludvig Brolin', age: 24, country: '🇸🇪', teamId: 'mouz', prize: '$580,000', rating: 1.07, firepower: 71, entrying: 74, trading: 65, opening: 66, closing: 58, sniping: 11, utility: 79, photo: svgPlayer('#592226', 'Brollan') },
+
+    { id: 'p_donk', nick: 'donk', realName: 'Danil Kryshkovets', age: 19, country: '🇷🇺', teamId: 'spirit', prize: '$820,000', rating: 1.32, firepower: 96, entrying: 94, trading: 82, opening: 93, closing: 88, sniping: 15, utility: 64, photo: svgPlayer('#1f3d3a', 'donk') },
+    { id: 'p_sh1ro', nick: 'sh1ro', realName: 'Dmitry Sokolov', age: 25, country: '🇷🇺', teamId: 'spirit', prize: '$930,000', rating: 1.22, firepower: 85, entrying: 45, trading: 76, opening: 72, closing: 91, sniping: 94, utility: 71, photo: svgPlayer('#1f3d3a', 'sh1ro') },
+    { id: 'p_magixx', nick: 'magixx', realName: 'Boris Vorobiev', age: 23, country: '🇷🇺', teamId: 'spirit', prize: '$510,000', rating: 1.06, firepower: 69, entrying: 58, trading: 72, opening: 54, closing: 68, sniping: 10, utility: 82, photo: svgPlayer('#1f3d3a', 'magixx') },
+    { id: 'p_zont1x', nick: 'zont1x', realName: 'Myroslav Plakhotia', age: 21, country: '🇺🇦', teamId: 'spirit', prize: '$495,000', rating: 1.09, firepower: 72, entrying: 56, trading: 75, opening: 57, closing: 73, sniping: 9, utility: 85, photo: svgPlayer('#1f3d3a', 'zont1x') },
+    { id: 'p_chopper', nick: 'chopper', realName: 'Leonid Vishnyakov', age: 29, country: '🇷🇺', teamId: 'spirit', prize: '$560,000', rating: 1.01, firepower: 62, entrying: 61, trading: 63, opening: 55, closing: 59, sniping: 8, utility: 89, photo: svgPlayer('#1f3d3a', 'chopper') },
+
+    { id: 'p_zywoo', nick: 'ZywOo', realName: 'Mathieu Herbaut', age: 26, country: '🇫🇷', teamId: 'vitality', prize: '$1,420,000', rating: 1.29, firepower: 93, entrying: 66, trading: 80, opening: 84, closing: 92, sniping: 95, utility: 78, photo: svgPlayer('#4d4112', 'ZywOo') },
+    { id: 'p_apex', nick: 'apEX', realName: 'Dan Madesclaire', age: 33, country: '🇫🇷', teamId: 'vitality', prize: '$1,380,000', rating: 1.02, firepower: 65, entrying: 78, trading: 60, opening: 69, closing: 56, sniping: 7, utility: 87, photo: svgPlayer('#4d4112', 'apEX') },
+    { id: 'p_ropz', nick: 'ropz', realName: 'Robin Kool', age: 27, country: '🇪🇪', teamId: 'vitality', prize: '$980,000', rating: 1.18, firepower: 83, entrying: 51, trading: 82, opening: 63, closing: 90, sniping: 16, utility: 81, photo: svgPlayer('#4d4112', 'ropz') },
+    { id: 'p_flamez', nick: 'flameZ', realName: 'Shahar Shushan', age: 23, country: '🇮🇱', teamId: 'vitality', prize: '$710,000', rating: 1.14, firepower: 80, entrying: 86, trading: 70, opening: 81, closing: 65, sniping: 11, utility: 72, photo: svgPlayer('#4d4112', 'flameZ') },
+    { id: 'p_mezii', nick: 'mezii', realName: 'William Merriman', age: 28, country: '🇬🇧', teamId: 'vitality', prize: '$520,000', rating: 1.08, firepower: 71, entrying: 55, trading: 74, opening: 58, closing: 72, sniping: 12, utility: 84, photo: svgPlayer('#4d4112', 'mezii') },
+
+    { id: 'p_niko', nick: 'NiKo', realName: 'Nikola Kovač', age: 29, country: '🇧🇦', teamId: 'falcons', prize: '$1,190,000', rating: 1.21, firepower: 89, entrying: 76, trading: 79, opening: 82, closing: 83, sniping: 22, utility: 74, photo: svgPlayer('#18452e', 'NiKo') },
+    { id: 'p_m0nesy', nick: 'm0NESY', realName: 'Ilya Osipov', age: 21, country: '🇷🇺', teamId: 'falcons', prize: '$840,000', rating: 1.25, firepower: 87, entrying: 54, trading: 73, opening: 78, closing: 86, sniping: 96, utility: 66, photo: svgPlayer('#18452e', 'm0NESY') },
+    { id: 'p_kyxsan', nick: 'kyxsan', realName: 'Damjan Stoilkovski', age: 24, country: '🇲🇰', teamId: 'falcons', prize: '$310,000', rating: 1.03, firepower: 64, entrying: 59, trading: 64, opening: 56, closing: 60, sniping: 9, utility: 83, photo: svgPlayer('#18452e', 'kyxsan') },
+    { id: 'p_teses', nick: 'TeSeS', realName: 'René Madsen', age: 26, country: '🇩🇰', teamId: 'falcons', prize: '$420,000', rating: 1.09, firepower: 73, entrying: 67, trading: 71, opening: 65, closing: 69, sniping: 12, utility: 79, photo: svgPlayer('#18452e', 'TeSeS') },
+    { id: 'p_kyousuke', nick: 'kyousuke', realName: 'Maksim Lukin', age: 18, country: '🇷🇺', teamId: 'falcons', prize: '$195,000', rating: 1.16, firepower: 84, entrying: 81, trading: 69, opening: 77, closing: 72, sniping: 14, utility: 62, photo: svgPlayer('#18452e', 'kyousuke') },
+
+    { id: 'p_w0nderful', nick: 'w0nderful', realName: 'Ihor Zhdanov', age: 22, country: '🇺🇦', teamId: 'navi', prize: '$580,000', rating: 1.15, firepower: 78, entrying: 48, trading: 67, opening: 66, closing: 77, sniping: 88, utility: 65, photo: svgPlayer('#4f4212', 'w0nderful') },
+    { id: 'p_aleksib', nick: 'Aleksib', realName: 'Aleksi Virolainen', age: 29, country: '🇫🇮', teamId: 'navi', prize: '$810,000', rating: 1.01, firepower: 62, entrying: 60, trading: 62, opening: 57, closing: 58, sniping: 8, utility: 90, photo: svgPlayer('#4f4212', 'Aleksib') },
+    { id: 'p_jl', nick: 'jL', realName: 'Justinas Lekavičius', age: 27, country: '🇱🇹', teamId: 'navi', prize: '$690,000', rating: 1.11, firepower: 76, entrying: 73, trading: 72, opening: 68, closing: 71, sniping: 12, utility: 77, photo: svgPlayer('#4f4212', 'jL') },
+    { id: 'p_im', nick: 'iM', realName: 'João Mendonça', age: 27, country: '🇷🇴', teamId: 'navi', prize: '$675,000', rating: 1.09, firepower: 75, entrying: 77, trading: 68, opening: 72, closing: 66, sniping: 11, utility: 73, photo: svgPlayer('#4f4212', 'iM') },
+    { id: 'p_makazze', nick: 'makazze', realName: 'Drin Shaqiri', age: 19, country: '🇽🇰', teamId: 'navi', prize: '$180,000', rating: 1.12, firepower: 78, entrying: 75, trading: 70, opening: 71, closing: 68, sniping: 13, utility: 69, photo: svgPlayer('#4f4212', 'makazze') }
+  ],
+  news: [
+    {
+      id: 'n1',
+      title: 'FURIA crowned PGL Major Singapore champions with 3-1 victory over NAVI',
+      desc: 'molodoy claims PGL Major Singapore MVP medal after a dominant grand final performance.',
+      country: '🇧🇷',
+      time: 'an hour ago',
+      comments: 56,
+      featured: true,
+      banner: heroBannerImg,
+      body: 'FURIA defeated Natus Vincere 3-1 in the PGL Major Singapore 2026 Grand Final to secure their first Major trophy. Danil "molodoy" Golubenko earned the MVP award with a 1.19 tournament rating and massive AWP impact on Mirage and Inferno.'
+    },
+    {
+      id: 'n2',
+      title: 'PGL Major Singapore Grand Final No Comment',
+      desc: 'Full raw broadcast and crowd reactions from the Singapore indoor arena.',
+      country: '🇸🇬',
+      time: '18 hours ago',
+      comments: 48,
+      featured: false,
+      body: 'Watch the raw audio and atmosphere from the closing stages of PGL Major Singapore 2026.'
+    },
+    {
+      id: 'n3',
+      title: 'FalleN: "I want to enjoy this bond that this team has as much as I can and once this bond is broken, I think I\'ll stop"',
+      desc: 'Veteran IGL opens up about longevity, leadership, and his future after winning the Major.',
+      country: '🇧🇷',
+      time: '20 hours ago',
+      comments: 90,
+      featured: true,
+      banner: svgLogo('#1d2833', '#6bb0ff', 'MAJOR 2026'),
+      body: 'Gabriel "FalleN" Toledo spoke candidly in a post-final press conference about the chemistry inside FURIA and how long he plans to compete at tier-1.'
+    },
+    {
+      id: 'n4',
+      title: 'FURIA-NAVI final takes Singapore Major to third in CS viewership history',
+      desc: 'Peak viewership crossed 1.85 million concurrent viewers across platforms.',
+      country: '🌍',
+      time: '20 hours ago',
+      comments: 209,
+      featured: false,
+      body: 'The grand final between FURIA and Natus Vincere set massive streaming records for Asian-hosted Counter-Strike events.'
+    },
+    {
+      id: 'n5',
+      title: 'molodoy on FalleN: "Without him, I wouldn\'t be here"',
+      desc: 'The 21-year-old sniper credits FalleN for his rapid rise to tier-1 stardom.',
+      country: '🇰🇿',
+      time: '21 hours ago',
+      comments: 35,
+      featured: false,
+      body: 'molodoy highlighted FalleN\'s mentorship and calm mid-rounding throughout the Major run.'
+    },
+    {
+      id: 'n6',
+      title: 'Earlier April 5 VRS cutoff set for FiReMajor',
+      desc: 'Valve updates regional ranking lock dates ahead of the upcoming Major cycle.',
+      country: '🇺🇸',
+      time: 'a day ago',
+      comments: 61,
+      featured: false,
+      body: 'Teams will need to lock in their core rosters earlier than usual for the next Valve Regional Standings cutoff.'
+    }
+  ],
+  matches: [
+    { id: 'm1', status: 'live', event: 'ESL Pro League', format: 'BO3', time: 'LIVE', teamA: 'furia', teamB: 'mouz', scoreA: 13, scoreB: 10, maps: 'Mirage (13-10), Inferno (8-13), Nuke (LIVE)' },
+    { id: 'm2', status: 'live', event: 'CCT Season 3', format: 'BO3', time: 'LIVE', teamA: 'spirit', teamB: 'falcons', scoreA: 13, scoreB: 7, maps: 'Ancient (13-7), Dust2 (LIVE)' },
+    { id: 'm3', status: 'upcoming', event: 'BLAST Bounty', format: 'BO3', time: '19:00', teamA: 'vitality', teamB: 'navi', scoreA: 0, scoreB: 0, maps: 'TBD' },
+    { id: 'm4', status: 'upcoming', event: 'ECL EU Finals', format: 'BO3', time: '21:00', teamA: 'g2', teamB: 'aurora', scoreA: 0, scoreB: 0, maps: 'TBD' },
+    { id: 'm5', status: 'finished', event: 'PGL Major Singapore 2026', format: 'BO5', time: '13/12', teamA: 'furia', teamB: 'navi', scoreA: 3, scoreB: 1, maps: 'Mirage 13-9, Anubis 10-13, Inferno 13-8, Train 13-11' },
+    { id: 'm6', status: 'finished', event: 'PGL Major Singapore 2026', format: 'BO3', time: '12/12', teamA: 'furia', teamB: '1win', scoreA: 2, scoreB: 0, maps: 'Nuke 13-6, Ancient 13-9' },
+    { id: 'm7', status: 'finished', event: 'PGL Major Singapore 2026', format: 'BO3', time: '11/12', teamA: 'furia', teamB: 'spirit', scoreA: 2, scoreB: 1, maps: 'Mirage 13-11, Dust2 9-13, Inferno 16-14' },
+    { id: 'm8', status: 'finished', event: 'PGL Major Singapore 2026', format: 'BO3', time: '10/12', teamA: 'navi', teamB: 'g2', scoreA: 2, scoreB: 0, maps: 'Inferno 13-8, Mirage 13-10' }
+  ],
+  transfers: [
+    { id: 'tr1', playerNick: 'molodoy', playerPhoto: svgPlayer('#314459', 'molodoy'), fromTeam: 'BENCH', toTeam: 'furia', date: 'Dec 2026' },
+    { id: 'tr2', playerNick: 'YEKINDAR', playerPhoto: svgPlayer('#2b3642', 'YEKINDAR'), fromTeam: 'BENCH', toTeam: 'furia', date: 'Dec 2026' },
+    { id: 'tr3', playerNick: 'kyousuke', playerPhoto: svgPlayer('#18452e', 'kyousuke'), fromTeam: 'spirit', toTeam: 'falcons', date: 'Nov 2026' },
+    { id: 'tr4', playerNick: 'makazze', playerPhoto: svgPlayer('#4f4212', 'makazze'), fromTeam: 'BENCH', toTeam: 'navi', date: 'Nov 2026' }
+  ],
+  events: [
+    {
+      id: 'ev_pgl_major',
+      name: 'PGL Major Singapore 2026',
+      prizePool: '$1,170,000',
+      teamsCount: 16,
+      location: '🇸🇬 Singapore',
+      dates: 'Dec 2nd - Dec 13th 2026',
+      status: 'FINISHED',
+      bracketType: 'both', // 'both' | 'swiss' | 'playoffs'
+      swissMatches: [
+        // 0:0 round (8 matches)
+        { id: 'sw_00_1', stage: '0:0', teamA: 'falcons', teamB: '1win', scoreA: 1, scoreB: 0 },
+        { id: 'sw_00_2', stage: '0:0', teamA: 'betboom', teamB: 'navi', scoreA: 0, scoreB: 1 },
+        { id: 'sw_00_3', stage: '0:0', teamA: 'mouz', teamB: 'nip', scoreA: 0, scoreB: 1 },
+        { id: 'sw_00_4', stage: '0:0', teamA: 'spirit', teamB: 'fut', scoreA: 1, scoreB: 0 },
+        { id: 'sw_00_5', stage: '0:0', teamA: 'aurora', teamB: 'navi', scoreA: 0, scoreB: 1 },
+        { id: 'sw_00_6', stage: '0:0', teamA: 'vitality', teamB: 'g2', scoreA: 0, scoreB: 1 },
+        { id: 'sw_00_7', stage: '0:0', teamA: 'furia', teamB: 'nip', scoreA: 1, scoreB: 0 },
+        { id: 'sw_00_8', stage: '0:0', teamA: '1win', teamB: 'fut', scoreA: 1, scoreB: 0 },
+        // 1:0 round
+        { id: 'sw_10_1', stage: '1:0', teamA: 'spirit', teamB: 'navi', scoreA: 1, scoreB: 0 },
+        { id: 'sw_10_2', stage: '1:0', teamA: 'nip', teamB: 'falcons', scoreA: 1, scoreB: 0 },
+        { id: 'sw_10_3', stage: '1:0', teamA: 'aurora', teamB: '1win', scoreA: 0, scoreB: 1 },
+        { id: 'sw_10_4', stage: '1:0', teamA: 'furia', teamB: 'g2', scoreA: 1, scoreB: 0 },
+        // 0:1 round
+        { id: 'sw_01_1', stage: '0:1', teamA: 'mouz', teamB: 'fut', scoreA: 1, scoreB: 0 },
+        { id: 'sw_01_2', stage: '0:1', teamA: 'betboom', teamB: 'vitality', scoreA: 0, scoreB: 1 },
+        { id: 'sw_01_3', stage: '0:1', teamA: 'vitality', teamB: 'falcons', scoreA: 1, scoreB: 0 },
+        { id: 'sw_01_4', stage: '0:1', teamA: 'fut', teamB: 'nip', scoreA: 0, scoreB: 1 },
+        // 2:0 round (winners -> 3:0)
+        { id: 'sw_20_1', stage: '2:0', teamA: 'nip', teamB: 'spirit', scoreA: 1, scoreB: 0 },
+        { id: 'sw_20_2', stage: '2:0', teamA: 'furia', teamB: '1win', scoreA: 1, scoreB: 0 },
+        // 1:1 round
+        { id: 'sw_11_1', stage: '1:1', teamA: 'mouz', teamB: 'navi', scoreA: 1, scoreB: 0 },
+        { id: 'sw_11_2', stage: '1:1', teamA: 'g2', teamB: 'aurora', scoreA: 1, scoreB: 0 },
+        { id: 'sw_11_3', stage: '1:1', teamA: 'navi', teamB: 'vitality', scoreA: 0, scoreB: 1 },
+        { id: 'sw_11_4', stage: '1:1', teamA: 'aurora', teamB: 'nip', scoreA: 0, scoreB: 1 },
+        // 0:2 round (losers -> 0:3)
+        { id: 'sw_02_1', stage: '0:2', teamA: 'falcons', teamB: 'betboom', scoreA: 0, scoreB: 1 },
+        { id: 'sw_02_2', stage: '0:2', teamA: 'fut', teamB: 'betboom', scoreA: 0, scoreB: 1 },
+        // 2:1 round
+        { id: 'sw_21_1', stage: '2:1', teamA: 'nip', teamB: 'vitality', scoreA: 0, scoreB: 1 },
+        { id: 'sw_21_2', stage: '2:1', teamA: '1win', teamB: 'mouz', scoreA: 1, scoreB: 0 },
+        { id: 'sw_21_3', stage: '2:1', teamA: 'g2', teamB: 'spirit', scoreA: 1, scoreB: 0 },
+        // 1:2 round
+        { id: 'sw_12_1', stage: '1:2', teamA: 'navi', teamB: 'vitality', scoreA: 1, scoreB: 0 },
+        { id: 'sw_12_2', stage: '1:2', teamA: 'navi', teamB: 'betboom', scoreA: 1, scoreB: 0 },
+        { id: 'sw_12_3', stage: '1:2', teamA: 'fut', teamB: 'aurora', scoreA: 0, scoreB: 1 },
+        // 2:2 round
+        { id: 'sw_22_1', stage: '2:2', teamA: 'nip', teamB: 'aurora', scoreA: 1, scoreB: 0 },
+        { id: 'sw_22_2', stage: '2:2', teamA: 'navi', teamB: 'fut', scoreA: 1, scoreB: 0 },
+        { id: 'sw_22_3', stage: '2:2', teamA: 'mouz', teamB: 'spirit', scoreA: 0, scoreB: 1 }
+      ],
+      swissQualified: {
+        '3-0': ['nip', 'furia'],
+        '3-1': ['vitality', '1win', 'g2'],
+        '3-2': ['nip', 'navi', 'spirit']
+      },
+      swissEliminated: {
+        '0-3': ['falcons', 'fut'],
+        '1-3': ['navi', 'betboom', 'fut'],
+        '2-3': ['vitality', 'fut', 'mouz']
+      },
+      playoffs: {
+        qf: [
+          { id: 'qf1', teamA: 'g2', teamB: 'nip', scoreA: 2, scoreB: 0 },
+          { id: 'qf2', teamA: 'fut', teamB: 'navi', scoreA: 0, scoreB: 2 },
+          { id: 'qf3', teamA: 'vitality', teamB: '1win', scoreA: 0, scoreB: 2 },
+          { id: 'qf4', teamA: 'furia', teamB: 'spirit', scoreA: 2, scoreB: 1 }
+        ],
+        sf: [
+          { id: 'sf1', teamA: 'g2', teamB: 'navi', scoreA: 0, scoreB: 2 },
+          { id: 'sf2', teamA: '1win', teamB: 'furia', scoreA: 0, scoreB: 2 }
+        ],
+        gf: [
+          { id: 'gf1', teamA: 'navi', teamB: 'furia', scoreA: 1, scoreB: 3 }
+        ]
+      }
+    },
+    {
+      id: 'ev_blast_bounty',
+      name: 'BLAST Bounty 2027 Finals',
+      prizePool: '$500,000',
+      teamsCount: 8,
+      location: '🇩🇰 Copenhagen',
+      dates: 'Jan 15th - Jan 24th 2027',
+      status: 'UPCOMING',
+      bracketType: 'playoffs',
+      swissMatches: [],
+      swissQualified: { '3-0': [], '3-1': [], '3-2': [] },
+      swissEliminated: { '0-3': [], '1-3': [], '2-3': [] },
+      playoffs: {
+        qf: [
+          { id: 'b_qf1', teamA: 'furia', teamB: 'navi', scoreA: 0, scoreB: 0 },
+          { id: 'b_qf2', teamA: 'mouz', teamB: 'falcons', scoreA: 0, scoreB: 0 },
+          { id: 'b_qf3', teamA: 'spirit', teamB: 'g2', scoreA: 0, scoreB: 0 },
+          { id: 'b_qf4', teamA: 'vitality', teamB: 'aurora', scoreA: 0, scoreB: 0 }
+        ],
+        sf: [
+          { id: 'b_sf1', teamA: 'furia', teamB: 'mouz', scoreA: 0, scoreB: 0 },
+          { id: 'b_sf2', teamA: 'spirit', teamB: 'vitality', scoreA: 0, scoreB: 0 }
+        ],
+        gf: [
+          { id: 'b_gf1', teamA: 'furia', teamB: 'spirit', scoreA: 0, scoreB: 0 }
+        ]
+      }
+    }
+  ],
+  activity: [
+    { title: 'Save gr1ks', count: 35 },
+    { title: 'BASEMENT BOYS vs ...', count: 14 },
+    { title: 'spirit seven nation ar...', count: 28 },
+    { title: 'spirit copium by me', count: 36 },
+    { title: 'fnatic comes under n...', count: 56 },
+    { title: 'Create your worst T1 l...', count: 6 },
+    { title: 'match of the year?', count: 26 },
+    { title: 'HOW VITA LOST', count: 118 },
+    { title: 'Asian CS', count: 8 },
+    { title: 'PRINCESS OF CS', count: 11 }
+  ]
+};
+
+/* ==========================================================================
+   STATE & STORAGE MANAGEMENT
+   ========================================================================== */
+function loadDB() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_DB));
+      return structuredClone(DEFAULT_DB);
+    }
+    return JSON.parse(raw);
+  } catch (e) {
+    console.error('LocalStorage load error:', e);
+    return structuredClone(DEFAULT_DB);
+  }
+}
+
+function saveDB() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  } catch (e) {
+    alert('Ошибка сохранения в localStorage (возможно превышен лимит памяти браузера).');
+  }
+}
+
+let db = loadDB();
+let state = {
+  page: 'news',
+  adminMode: false,
+  expandedRankTeams: { furia: true },
+  selectedPlayerId: null,
+  selectedTeamId: null,
+  selectedEventId: 'ev_pgl_major',
+  selectedNewsId: null,
+  rankingTab: 'world',
+  searchQuery: ''
+};
+
+function getTeam(id) {
+  return db.teams.find(t => t.id === id) || {
+    id: 'bench',
+    name: id === 'BENCH' ? 'BENCH' : 'TBD',
+    country: '🏳️',
+    points: 0,
+    logo: svgLogo('#2b343e', '#9aa8b6', '?')
+  };
+}
+
+function getTeamPlayers(teamId) {
+  return db.players.filter(p => p.teamId === teamId);
+}
+
+function fileToBase64(file, callback) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => callback(e.target.result);
+  reader.readAsDataURL(file);
+}
+
+/* ==========================================================================
+   NAVIGATION & ADMIN MODE
+   ========================================================================== */
+function navigateTo(page, extra = {}) {
+  state.page = page;
+  Object.assign(state, extra);
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.page === page);
+  });
+  renderAll();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+document.querySelectorAll('.nav-item').forEach(el => {
+  el.addEventListener('click', () => navigateTo(el.dataset.page));
+});
+
+document.getElementById('global-search').addEventListener('input', e => {
+  state.searchQuery = e.target.value.trim().toLowerCase();
+  if (state.searchQuery && !['players', 'ranking'].includes(state.page)) {
+    state.page = 'players';
+  }
+  renderMain();
+});
+
+function toggleAdminMode() {
+  state.adminMode = !state.adminMode;
+  const btn = document.getElementById('admin-toggle-btn');
+  const dot = document.getElementById('admin-dot');
+  const label = document.getElementById('admin-label');
+  const bar = document.getElementById('admin-bar');
+
+  btn.classList.toggle('active', state.adminMode);
+  dot.textContent = state.adminMode ? '🔴' : '⚪';
+  label.textContent = state.adminMode ? 'Admin: ON' : 'Admin: OFF';
+  bar.classList.toggle('visible', state.adminMode);
+  renderMain();
+}
+
+/* ==========================================================================
+   RENDER SIDEBARS & TICKER
+   ========================================================================== */
+function renderTicker() {
+  const ticker = document.getElementById('top-ticker');
+  const topMatches = db.matches.slice(0, 2);
+  ticker.innerHTML = topMatches.map(m => {
+    const a = getTeam(m.teamA);
+    const b = getTeam(m.teamB);
+    return `
+      <div class="ticker-match" onclick="openMatchDetail('${m.id}')">
+        <div class="ticker-meta">
+          <span>${m.time}</span>
+          <span>${m.format}</span>
         </div>
-
-        <div id="case-open-view" class="hidden">
-          <button class="back-btn" onclick="closeCaseView()">← Назад к кейсам</button>
-          <div class="case-open-top">
-            <h2 id="active-case-title">Кейс</h2>
-            <div id="case-count-selector" class="multi-open-selector">
-              <button class="count-chip active" data-count="1" onclick="setCaseOpenCount(1)">x1</button>
-              <button class="count-chip" data-count="2" onclick="setCaseOpenCount(2)">x2</button>
-              <button class="count-chip" data-count="3" onclick="setCaseOpenCount(3)">x3</button>
-              <button class="count-chip" data-count="4" onclick="setCaseOpenCount(4)">x4</button>
-              <button class="count-chip" data-count="5" onclick="setCaseOpenCount(5)">x5</button>
-              <button class="count-chip" data-count="6" onclick="setCaseOpenCount(6)">x6</button>
-              <button class="count-chip" data-count="7" onclick="setCaseOpenCount(7)">x7</button>
-              <button class="count-chip" data-count="8" onclick="setCaseOpenCount(8)">x8</button>
-              <button class="count-chip" data-count="9" onclick="setCaseOpenCount(9)">x9</button>
-              <button class="count-chip" data-count="10" onclick="setCaseOpenCount(10)">x10</button>
-            </div>
-          </div>
-
-          <div id="roulettes-multi-container" class="roulettes-multi-container"></div>
-
-          <div class="roulette-controls">
-            <button id="spin-case-btn" class="primary-btn big-btn" onclick="spinCurrentCase(false)">
-              Открыть <span id="active-case-count-label">x1</span> за <span id="active-case-total-price">0</span> ₽
-            </button>
-            <button id="fast-spin-btn" class="secondary-btn" onclick="spinCurrentCase(true)">Быстро</button>
-          </div>
-
-          <div class="section-header" style="margin-top:28px;">
-            <h3>Содержимое кейса</h3>
-            <select id="case-contents-sort" onchange="renderCaseContents()">
-              <option value="price-desc">Сначала дорогие</option>
-              <option value="price-asc">Сначала дешёвые</option>
-              <option value="rarity-desc">По редкости (высшие)</option>
-              <option value="rarity-asc">По редкости (низшие)</option>
-            </select>
-          </div>
-          <div id="case-contents-grid" class="cards-grid"></div>
+        <div class="ticker-team">
+          <span>${a.country} ${a.name}</span>
+          <span>${m.status === 'upcoming' ? '-' : m.scoreA}</span>
         </div>
-      </section>
-
-      <!-- ПАКИ -->
-      <section id="tab-packs" class="tab-content">
-        <div class="section-header">
-          <h2>Паки скинов</h2>
+        <div class="ticker-team">
+          <span>${b.country} ${b.name}</span>
+          <span>${m.status === 'upcoming' ? '-' : m.scoreB}</span>
         </div>
-        <div class="pack-hero">
-          <div class="pack-card-art">
-            <div style="font-size:12px;font-weight:900;color:#fbbf24;letter-spacing:1px;">WEAPON PACK</div>
-            <div style="font-size:28px;font-weight:900;color:#fff;">5 СКИНОВ</div>
-            <div style="font-size:12px;color:#cbd5e1;">Износ • StatTrak™ • Сувенир</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderLeftSidebar() {
+  const potw = db.players.find(p => p.nick === 'molodoy') || db.players[0];
+  const top5 = db.teams.slice(0, 5);
+  const eventsList = db.events;
+
+  document.getElementById('left-sidebar').innerHTML = `
+    <!-- PLAYER OF THE WEEK -->
+    <div class="widget">
+      <div class="widget-header">
+        <span>Player of the week</span>
+        <span>★</span>
+      </div>
+      <div class="potw-card" onclick="openPlayerProfile('${potw.id}')">
+        <img src="${potw.photo}" alt="${potw.nick}" />
+        <div class="potw-info">
+          <div class="name">${potw.nick}</div>
+          <div class="sub">${potw.country} ${potw.realName}</div>
+          <div class="stat">${potw.rating.toFixed(2)} <span style="font-size:10px;color:#8c9aa8;font-weight:400;">RATING</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RANKING MINI WIDGET -->
+    <div class="widget">
+      <div class="widget-header">
+        <span>Ranking</span>
+        <span>${state.adminMode ? 'DRAG ON' : 'TOP 5'}</span>
+      </div>
+      ${top5.map((t, idx) => `
+        <div class="side-list-row" onclick="openTeamProfile('${t.id}')">
+          <div class="side-list-left">
+            <span style="color:#8c9aa8;font-weight:700;width:14px;">${idx + 1}.</span>
+            <img class="team-logo-xs" src="${t.logo}" alt="${t.name}" />
+            <span style="font-weight:700;color:#fff;">${t.name}</span>
           </div>
-          <div class="pack-info">
-            <h3>Пак CS-скинов (5 предметов)</h3>
-            <p class="hint-text" style="margin:8px 0 16px;">Открывает 5 скинов со случайным износом, шансом на StatTrak™ и Сувенирную версию.</p>
-            <button id="buy-pack-btn" class="primary-btn big-btn" onclick="buyPack()">Купить пак за 1000 ₽</button>
+          <span style="color:#8c9aa8;font-size:10px;">${t.points}</span>
+        </div>
+      `).join('')}
+      <div class="widget-footer-btn" onclick="navigateTo('ranking')">Complete ranking</div>
+    </div>
+
+    <!-- EVENTS WIDGET -->
+    <div class="widget">
+      <div class="widget-header">
+        <span>Events</span>
+        <span>🏆</span>
+      </div>
+      ${eventsList.map(ev => `
+        <div class="side-list-row" onclick="openEventPage('${ev.id}')">
+          <div class="side-list-left">
+            <span class="badge ${ev.status === 'FINISHED' ? 'badge-finished' : 'badge-live'}">${ev.status === 'FINISHED' ? 'END' : 'SOON'}</span>
+            <span style="font-weight:600;color:#e2e8f0;">${ev.name}</span>
           </div>
         </div>
-        <div id="pack-reveal-area" class="cards-grid" style="margin-top:22px;"></div>
-      </section>
+      `).join('')}
+      <div class="widget-footer-btn" onclick="navigateTo('events')">All events & brackets</div>
+    </div>
+  `;
+}
 
-      <!-- АПГРЕЙД -->
-      <section id="tab-upgrade" class="tab-content">
-        <div class="section-header">
-          <h2>Апгрейд скинов</h2>
-          <div id="upgrade-result-msg"></div>
-        </div>
+function renderRightSidebar() {
+  const upcomingOrLive = db.matches.filter(m => m.status !== 'finished');
+  const recentResults = db.matches.filter(m => m.status === 'finished').slice(0, 5);
 
-        <div class="upgrade-arena">
-          <div class="upgrade-slot-box">
-            <div class="slot-label">Твой скин</div>
-            <div id="upgrade-source-slot" class="upgrade-multi-slot">Выбери от 1 до 5 скинов снизу</div>
-          </div>
-
-          <div class="upgrade-wheel-box">
-            <div id="upgrade-circle" class="chance-circle">
-              <div id="upgrade-arrow-rotor" class="upgrade-arrow-rotor">
-                <div class="upgrade-arrow">▼</div>
+  document.getElementById('right-sidebar').innerHTML = `
+    <!-- TODAY'S / UPCOMING MATCHES -->
+    <div class="widget">
+      <div class="widget-header">
+        <span>Matches</span>
+        <span style="color:#f5b942;">${upcomingOrLive.length}</span>
+      </div>
+      ${upcomingOrLive.map(m => {
+        const a = getTeam(m.teamA);
+        const b = getTeam(m.teamB);
+        return `
+          <div class="match-side-row" onclick="openMatchDetail('${m.id}')">
+            <div class="match-side-teams">
+              <div class="match-side-team">
+                <span style="font-size:9px;color:${m.status === 'live' ? '#ff6b6b' : '#8c9aa8'};font-weight:700;width:30px;">${m.time}</span>
+                <img class="team-logo-xs" src="${a.logo}" />
+                <span style="font-weight:600;color:#fff;">${a.name}</span>
               </div>
-              <div class="chance-inner">
-                <small style="color:var(--text-muted);font-size:11px;font-weight:700;">ШАНС</small>
-                <span id="upgrade-chance-text">0.00%</span>
+              <div class="match-side-team">
+                <span style="font-size:9px;color:#8c9aa8;width:30px;">${m.format}</span>
+                <img class="team-logo-xs" src="${b.logo}" />
+                <span style="font-weight:600;color:#fff;">${b.name}</span>
+              </div>
+            </div>
+            <div class="match-side-score">
+              <span>${m.status === 'live' ? m.scoreA : ''}</span>
+              <span>${m.status === 'live' ? m.scoreB : ''}</span>
+            </div>
+          </div>
+        `;
+      }).join('')}
+      <div class="widget-footer-btn" onclick="navigateTo('matches')">All matches</div>
+    </div>
+
+    <!-- RECENT RESULTS -->
+    <div class="widget">
+      <div class="widget-header">
+        <span>Results</span>
+        <span>✔</span>
+      </div>
+      ${recentResults.map(m => {
+        const a = getTeam(m.teamA);
+        const b = getTeam(m.teamB);
+        const aWin = m.scoreA > m.scoreB;
+        return `
+          <div class="match-side-row" onclick="openMatchDetail('${m.id}')">
+            <div class="match-side-teams">
+              <div class="match-side-team">
+                <img class="team-logo-xs" src="${a.logo}" />
+                <span style="font-weight:${aWin ? '700' : '400'};color:${aWin ? '#fff' : '#9aa8b6'};">${a.name}</span>
+              </div>
+              <div class="match-side-team">
+                <img class="team-logo-xs" src="${b.logo}" />
+                <span style="font-weight:${!aWin ? '700' : '400'};color:${!aWin ? '#fff' : '#9aa8b6'};">${b.name}</span>
+              </div>
+            </div>
+            <div class="match-side-score">
+              <span class="${aWin ? 'score-win' : 'score-loss'}">${m.scoreA}</span>
+              <span class="${!aWin ? 'score-win' : 'score-loss'}">${m.scoreB}</span>
+            </div>
+          </div>
+        `;
+      }).join('')}
+      <div class="widget-footer-btn" onclick="navigateTo('results')">All results</div>
+    </div>
+
+    <!-- TOP TRANSFERS -->
+    <div class="widget">
+      <div class="widget-header">
+        <span>Top transfers</span>
+        <span>⇄</span>
+      </div>
+      ${db.transfers.slice(0, 4).map(tr => {
+        const toT = getTeam(tr.toTeam);
+        const fromT = tr.fromTeam === 'BENCH' ? { logo: svgLogo('#394450', '#ccc', 'B') } : getTeam(tr.fromTeam);
+        return `
+          <div class="side-list-row" onclick="navigateTo('transfers')">
+            <div class="side-list-left">
+              <img src="${tr.playerPhoto}" style="width:22px;height:22px;object-fit:cover;border-radius:2px;" />
+              <span style="font-weight:700;color:#fff;">${tr.playerNick}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:3px;">
+              <img class="team-logo-xs" src="${fromT.logo}" />
+              <span style="color:#8c9aa8;">→</span>
+              <img class="team-logo-xs" src="${toT.logo}" />
+            </div>
+          </div>
+        `;
+      }).join('')}
+      <div class="widget-footer-btn" onclick="navigateTo('transfers')">All transfers</div>
+    </div>
+
+    <!-- RECENT ACTIVITY -->
+    <div class="widget">
+      <div class="widget-header">
+        <span>Recent activity</span>
+        <span>💬</span>
+      </div>
+      ${db.activity.map(act => `
+        <div class="forum-row">
+          <span class="forum-title">${act.title}</span>
+          <span style="color:#8c9aa8;font-size:10px;">${act.count}</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+/* ==========================================================================
+   MAIN CONTENT PAGES
+   ========================================================================== */
+function renderMain() {
+  const main = document.getElementById('main-content');
+  switch (state.page) {
+    case 'news': main.innerHTML = renderNewsPage(); break;
+    case 'matches': main.innerHTML = renderMatchesPage(false); break;
+    case 'results': main.innerHTML = renderMatchesPage(true); break;
+    case 'events': main.innerHTML = renderEventsPage(); break;
+    case 'ranking': main.innerHTML = renderRankingPage(); attachRankingDragEvents(); break;
+    case 'players': main.innerHTML = renderPlayersPage(); break;
+    case 'transfers': main.innerHTML = renderTransfersPage(); break;
+    case 'player_profile': main.innerHTML = renderPlayerProfilePage(state.selectedPlayerId); break;
+    case 'team_profile': main.innerHTML = renderTeamProfilePage(state.selectedTeamId); break;
+    default: main.innerHTML = renderNewsPage();
+  }
+}
+
+/* --- 1. NEWS PAGE --- */
+function renderNewsPage() {
+  const hero = db.news[0];
+  const featured = db.news.filter(n => n.featured);
+  const restNews = db.news.slice(1);
+
+  return `
+    ${hero ? `
+      <div class="hero-banner" onclick="openNewsDetail('${hero.id}')">
+        <img src="${hero.banner || heroBannerImg}" alt="${hero.title}" />
+        <div class="hero-overlay">
+          <span class="hero-tag">PGL MAJOR SINGAPORE • CHAMPIONS</span>
+          <div class="hero-title">${hero.title}</div>
+          <div class="hero-sub">${hero.desc}</div>
+        </div>
+      </div>
+    ` : ''}
+
+    <div class="section-title">
+      <span>Today's news</span>
+      ${state.adminMode ? `<button class="btn btn-sm btn-primary" onclick="openModal('news')">+ Добавить новость</button>` : ''}
+    </div>
+
+    <div class="news-list">
+      ${restNews.map(n => `
+        <div class="news-item" onclick="openNewsDetail('${n.id}')">
+          <div class="news-item-left">
+            <span class="flag">${n.country}</span>
+            <span>${n.title}</span>
+          </div>
+          <div class="news-item-right">
+            <span>${n.time}</span>
+            <span>💬 ${n.comments}</span>
+            ${state.adminMode ? `<button class="btn btn-sm btn-danger" onclick="event.stopPropagation(); deleteNews('${n.id}')">✕</button>` : ''}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="section-title"><span>Featured stories</span></div>
+    ${featured.map(n => `
+      <div class="featured-news-card" onclick="openNewsDetail('${n.id}')">
+        <img src="${n.banner || heroBannerImg}" alt="${n.title}" />
+        <div class="featured-news-body">
+          <div class="featured-news-title">${n.title}</div>
+          <div class="featured-news-desc">${n.desc}</div>
+          <div style="margin-top:6px;font-size:10px;color:#8c9aa8;">${n.country} • ${n.time} • 💬 ${n.comments}</div>
+        </div>
+      </div>
+    `).join('')}
+  `;
+}
+
+/* --- 2. MATCHES & RESULTS PAGE --- */
+function renderMatchesPage(onlyFinished) {
+  const list = onlyFinished
+    ? db.matches.filter(m => m.status === 'finished')
+    : db.matches.filter(m => m.status !== 'finished');
+
+  return `
+    <div class="section-title">
+      <span>${onlyFinished ? 'Match Results' : 'Upcoming & Live Matches'}</span>
+      ${state.adminMode ? `<button class="btn btn-sm btn-primary" onclick="openModal('match')">+ Добавить матч</button>` : ''}
+    </div>
+
+    <div class="news-list">
+      ${list.length === 0 ? `<div style="padding:16px;text-align:center;color:#8c9aa8;">Матчей в этом разделе пока нет.</div>` : ''}
+      ${list.map(m => {
+        const a = getTeam(m.teamA);
+        const b = getTeam(m.teamB);
+        const aWin = m.scoreA > m.scoreB;
+        return `
+          <div class="news-item" onclick="openMatchDetail('${m.id}')">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="badge ${m.status === 'live' ? 'badge-live' : m.status === 'finished' ? 'badge-finished' : 'badge-upcoming'}">${m.time}</span>
+              <span style="color:#8c9aa8;font-size:11px;width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.event}</span>
+              <div style="display:flex;align-items:center;gap:6px;font-weight:700;color:${onlyFinished && aWin ? '#5ec25e' : '#fff'};">
+                <img class="team-logo-sm" src="${a.logo}" />
+                <span>${a.name}</span>
+              </div>
+              <span style="font-weight:800;padding:0 6px;color:#f5b942;">
+                ${m.status === 'upcoming' ? 'vs' : `${m.scoreA} : ${m.scoreB}`}
+              </span>
+              <div style="display:flex;align-items:center;gap:6px;font-weight:700;color:${onlyFinished && !aWin ? '#5ec25e' : '#fff'};">
+                <img class="team-logo-sm" src="${b.logo}" />
+                <span>${b.name}</span>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span style="font-size:10px;color:#8c9aa8;">${m.format}</span>
+              ${state.adminMode ? `
+                <button class="btn btn-sm btn-success" onclick="event.stopPropagation(); openEditMatchModal('${m.id}')">✎</button>
+                <button class="btn btn-sm btn-danger" onclick="event.stopPropagation(); deleteMatch('${m.id}')">✕</button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+/* --- 3. WORLD RANKING PAGE (WITH DRAG-AND-DROP) --- */
+function renderRankingPage() {
+  return `
+    <div class="ranking-tabs">
+      <div class="ranking-tab ${state.rankingTab === 'world' ? 'active' : ''}" onclick="state.rankingTab='world';renderMain();">World ranking</div>
+      <div class="ranking-tab ${state.rankingTab === 'regional' ? 'active' : ''}" onclick="state.rankingTab='regional';renderMain();">Regional rankings</div>
+      <div class="ranking-tab ${state.rankingTab === 'valve' ? 'active' : ''}" onclick="state.rankingTab='valve';renderMain();">Valve ranking</div>
+    </div>
+
+    <div class="section-title">
+      <span>Counter-Strike World ranking on December 14th, 2026</span>
+      ${state.adminMode ? `<span style="color:#f5b942;font-size:11px;">✋ Перетаскивай карточки мышкой для смены места!</span>` : ''}
+    </div>
+
+    <div id="ranking-list">
+      ${db.teams.map((team, idx) => {
+        const roster = getTeamPlayers(team.id);
+        const isExpanded = !!state.expandedRankTeams[team.id];
+        return `
+          <div class="rank-card ${state.adminMode ? 'draggable' : ''}"
+               draggable="${state.adminMode ? 'true' : 'false'}"
+               data-team-id="${team.id}">
+            <div class="rank-header" onclick="toggleRankExpand('${team.id}')">
+              <div class="rank-left">
+                <span class="rank-pos">#${idx + 1}</span>
+                <img class="team-logo-lg" src="${team.logo}" alt="${team.name}" />
+                <div>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <span class="flag">${team.country}</span>
+                    <span class="rank-team-name">${team.name}</span>
+                    <span class="rank-points">(${team.points} HLTV points)</span>
+                  </div>
+                  <div class="rank-lineup-preview">
+                    ${roster.length ? roster.map(p => `${p.country} ${p.nick}`).join(' • ') : 'No players assigned'}
+                  </div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button class="btn btn-sm" onclick="event.stopPropagation(); openTeamProfile('${team.id}')">Team profile</button>
+                ${state.adminMode ? `<button class="btn btn-sm btn-danger" onclick="event.stopPropagation(); deleteTeam('${team.id}')">✕</button>` : ''}
+                <span style="color:#8c9aa8;font-size:12px;">${isExpanded ? '▲' : '▼'}</span>
               </div>
             </div>
 
-            <div class="upgrade-speed-row">
-              <span>Скорость:</span>
-              <select id="upgrade-speed-select">
-                <option value="fast">Быстро</option>
-                <option value="normal" selected>Обычно</option>
-                <option value="slow">Медленно</option>
-              </select>
-            </div>
-
-            <button id="do-upgrade-btn" class="primary-btn big-btn" disabled onclick="executeUpgrade()">Апгрейднуть</button>
+            ${isExpanded ? `
+              <div class="rank-roster-expanded">
+                <div class="roster-grid-5">
+                  ${roster.slice(0, 5).map(p => `
+                    <div class="player-tile" onclick="openPlayerProfile('${p.id}')">
+                      <img src="${p.photo}" alt="${p.nick}" />
+                      <div class="player-tile-nick">${p.country} ${p.nick}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
           </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
 
-          <div class="upgrade-slot-box">
-            <div class="slot-label">Желаемый скин</div>
-            <div id="upgrade-target-slot">Выбери цель справа</div>
+function toggleRankExpand(teamId) {
+  state.expandedRankTeams[teamId] = !state.expandedRankTeams[teamId];
+  renderMain();
+}
+
+let draggedTeamId = null;
+function attachRankingDragEvents() {
+  if (!state.adminMode) return;
+  const cards = document.querySelectorAll('.rank-card.draggable');
+  cards.forEach(card => {
+    card.addEventListener('dragstart', e => {
+      draggedTeamId = card.dataset.teamId;
+      card.style.opacity = '0.5';
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    card.addEventListener('dragend', () => {
+      card.style.opacity = '1';
+      document.querySelectorAll('.rank-card').forEach(c => c.classList.remove('drag-over'));
+    });
+    card.addEventListener('dragover', e => {
+      e.preventDefault();
+      card.classList.add('drag-over');
+    });
+    card.addEventListener('dragleave', () => {
+      card.classList.remove('drag-over');
+    });
+    card.addEventListener('drop', e => {
+      e.preventDefault();
+      const targetId = card.dataset.teamId;
+      if (!draggedTeamId || draggedTeamId === targetId) return;
+      const fromIdx = db.teams.findIndex(t => t.id === draggedTeamId);
+      const toIdx = db.teams.findIndex(t => t.id === targetId);
+      const [moved] = db.teams.splice(fromIdx, 1);
+      db.teams.splice(toIdx, 0, moved);
+      saveDB();
+      renderAll();
+    });
+  });
+}
+
+/* --- 4. TOURNAMENTS & BRACKETS PAGE (SWISS + PLAYOFFS) --- */
+function renderEventsPage() {
+  const ev = db.events.find(e => e.id === state.selectedEventId) || db.events[0];
+  if (!ev) return '<div class="profile-header-box">Турниров пока нет.</div>';
+
+  const renderSwissSection = () => {
+    const stages = ['0:0', '1:0', '0:1', '2:0', '1:1', '0:2', '2:1', '1:2', '2:2'];
+    const bucketCard = (stageName) => {
+      const matchesInStage = (ev.swissMatches || []).filter(m => m.stage === stageName);
+      return `
+        <div class="swiss-bucket">
+          <div class="swiss-bucket-title">${stageName}</div>
+          ${matchesInStage.map(m => {
+            const a = getTeam(m.teamA);
+            const b = getTeam(m.teamB);
+            const aWon = m.scoreA > m.scoreB;
+            return `
+              <div class="swiss-match-card" onclick="${state.adminMode ? `editSwissMatch('${ev.id}','${m.id}')` : ''}" style="${state.adminMode ? 'cursor:pointer;' : ''}">
+                <div class="swiss-team-chip ${!aWon && m.scoreA !== m.scoreB ? 'loser' : ''}">
+                  <img class="team-logo-xs" src="${a.logo}" />
+                  <span>${a.name}</span>
+                </div>
+                <span style="color:#8c9aa8;font-size:10px;">vs</span>
+                <div class="swiss-team-chip ${aWon && m.scoreA !== m.scoreB ? 'loser' : ''}">
+                  <img class="team-logo-xs" src="${b.logo}" />
+                  <span>${b.name}</span>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    };
+
+    const qualBox = (label, ids) => `
+      <div class="swiss-bucket qualified">
+        <div class="swiss-bucket-title">${label}</div>
+        <div class="qualified-logos">
+          ${(ids || []).map(id => {
+            const t = getTeam(id);
+            return `<div class="qualified-badge" title="${t.name}" onclick="openTeamProfile('${t.id}')"><img class="team-logo-sm" src="${t.logo}" /></div>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+
+    const elimBox = (label, ids) => `
+      <div class="swiss-bucket eliminated">
+        <div class="swiss-bucket-title">${label}</div>
+        <div class="qualified-logos">
+          ${(ids || []).map(id => {
+            const t = getTeam(id);
+            return `<div class="qualified-badge" title="${t.name}" onclick="openTeamProfile('${t.id}')"><img class="team-logo-sm" src="${t.logo}" /></div>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+
+    return `
+      <div class="section-title">
+        <span>Group play (Swiss Stage)</span>
+        ${state.adminMode ? `<button class="btn btn-sm btn-primary" onclick="addSwissMatchModal('${ev.id}')">+ Матч в Swiss</button>` : ''}
+      </div>
+      <div class="swiss-wrapper">
+        <div class="swiss-grid">
+          <div class="swiss-col">${bucketCard('0:0')}</div>
+          <div class="swiss-col">${bucketCard('1:0')}${bucketCard('0:1')}</div>
+          <div class="swiss-col">${bucketCard('2:0')}${bucketCard('1:1')}${bucketCard('0:2')}</div>
+          <div class="swiss-col">${bucketCard('2:1')}${bucketCard('1:2')}</div>
+          <div class="swiss-col">
+            ${qualBox('3-0', ev.swissQualified?.['3-0'])}
+            ${bucketCard('2:2')}
+            ${elimBox('0-3', ev.swissEliminated?.['0-3'])}
           </div>
         </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
+          ${qualBox('3-1 & 3-2 Qualified', [...(ev.swissQualified?.['3-1'] || []), ...(ev.swissQualified?.['3-2'] || [])])}
+          ${elimBox('1-3 & 2-3 Eliminated', [...(ev.swissEliminated?.['1-3'] || []), ...(ev.swissEliminated?.['2-3'] || [])])}
+        </div>
+      </div>
+    `;
+  };
 
-        <div class="upgrade-inventories">
-          <div class="inv-column">
-            <div class="section-header">
-              <h3>Твой инвентарь (<span id="upg-selected-count">0</span>/5 выбрано)</h3>
-              <select id="upg-inv-sort" onchange="renderUpgradeMyInventory()">
-                <option value="price-desc">Сначала дорогие</option>
-                <option value="price-asc">Сначала дешёвые</option>
-                <option value="rarity-desc">По редкости (высшие)</option>
-              </select>
+  const renderPlayoffsSection = () => {
+    const p = ev.playoffs || { qf: [], sf: [], gf: [] };
+    const renderMatchBox = (m, roundKey) => {
+      const a = getTeam(m.teamA);
+      const b = getTeam(m.teamB);
+      const hasResult = m.scoreA !== m.scoreB;
+      const aWin = m.scoreA > m.scoreB;
+      return `
+        <div class="playoff-match-box" onclick="${state.adminMode ? `editPlayoffMatch('${ev.id}','${roundKey}','${m.id}')` : ''}" style="${state.adminMode ? 'cursor:pointer;' : ''}">
+          <div class="playoff-team-row ${hasResult ? (aWin ? 'winner' : 'loser') : ''}">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <img class="team-logo-xs" src="${a.logo}" />
+              <span>${a.name}</span>
             </div>
-            <div id="upgrade-my-cards" class="upg-square-grid upgrade-my-inv-scroll"></div>
+            <span>${m.scoreA}</span>
           </div>
+          <div class="playoff-team-row ${hasResult ? (!aWin ? 'winner' : 'loser') : ''}">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <img class="team-logo-xs" src="${b.logo}" />
+              <span>${b.name}</span>
+            </div>
+            <span>${m.scoreB}</span>
+          </div>
+        </div>
+      `;
+    };
 
-          <div class="inv-column">
-            <div class="section-header">
-              <h3>Все цели (<span id="upg-targets-count">0</span>)</h3>
-              <div class="upgrade-target-controls">
-                <input type="number" id="upg-min-price" class="price-search-input" placeholder="Цена от ₽" min="0" step="any" oninput="renderUpgradeTargets()">
-                <input type="number" id="upg-max-price" class="price-search-input" placeholder="Цена до ₽" min="0" step="any" oninput="renderUpgradeTargets()">
-                <input type="text" id="upg-target-search" class="upg-search-input" placeholder="Поиск по оружию или скину..." oninput="renderUpgradeTargets()">
-                <button type="button" class="secondary-btn" onclick="resetUpgradePriceFilter()">Сброс</button>
-                <select id="upg-target-edition-filter" onchange="renderUpgradeTargets()">
-                  <option value="all">Все (Base / ST / Souvenir)</option>
-                  <option value="normal">Обычные</option>
-                  <option value="stattrak">StatTrak™</option>
-                  <option value="souvenir">Сувенир</option>
-                </select>
-                <select id="upg-target-wear-filter" onchange="renderUpgradeTargets()">
-                  <option value="FN">FN (Factory New)</option>
-                  <option value="MW">MW (Minimal Wear)</option>
-                  <option value="FT">FT (Field-Tested)</option>
-                  <option value="WW">WW (Well-Worn)</option>
-                  <option value="BS">BS (Battle-Scarred)</option>
-                </select>
-                <select id="upg-target-sort" onchange="renderUpgradeTargets()">
-                  <option value="price-asc">Цена: от меньшей</option>
-                  <option value="price-desc">Цена: от большей</option>
-                  <option value="rarity-desc">По редкости (высшие)</option>
-                </select>
+    return `
+      <div class="section-title">
+        <span>Brackets — Playoffs</span>
+        ${state.adminMode ? `<span style="color:#f5b942;font-size:11px;">Нажми на матч сетки, чтобы изменить счёт</span>` : ''}
+      </div>
+      <div class="playoff-wrapper">
+        <div class="playoff-grid">
+          <div>
+            <div class="playoff-round-title">Quarter-finals</div>
+            <div class="playoff-matches-col">
+              ${(p.qf || []).map(m => renderMatchBox(m, 'qf')).join('')}
+            </div>
+          </div>
+          <div>
+            <div class="playoff-round-title">Semi-finals</div>
+            <div class="playoff-matches-col">
+              ${(p.sf || []).map(m => renderMatchBox(m, 'sf')).join('')}
+            </div>
+          </div>
+          <div>
+            <div class="playoff-round-title">Grand final</div>
+            <div class="playoff-matches-col">
+              ${(p.gf || []).map(m => renderMatchBox(m, 'gf')).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${db.events.map(item => `
+          <button class="btn ${item.id === ev.id ? 'btn-primary' : ''}" onclick="openEventPage('${item.id}')">${item.name}</button>
+        `).join('')}
+      </div>
+      ${state.adminMode ? `
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-sm btn-success" onclick="openModal('event')">+ Новый турнир</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteEvent('${ev.id}')">Удалить турнир</button>
+        </div>
+      ` : ''}
+    </div>
+
+    <div class="event-hero">
+      <div style="font-size:11px;letter-spacing:2px;color:#ffb3b3;font-weight:700;">TOURNAMENT HUB • FORMAT: ${ev.bracketType.toUpperCase()}</div>
+      <h1>${ev.name}</h1>
+      <div style="color:#e2e8f0;font-size:12px;">${ev.location} • ${ev.dates}</div>
+    </div>
+
+    <div class="event-meta-bar">
+      <div class="event-meta-cell"><span>Date</span><strong>${ev.dates}</strong></div>
+      <div class="event-meta-cell"><span>Prize pool</span><strong>${ev.prizePool}</strong></div>
+      <div class="event-meta-cell"><span>Teams</span><strong>${ev.teamsCount}</strong></div>
+      <div class="event-meta-cell"><span>Location</span><strong>${ev.location}</strong></div>
+    </div>
+
+    ${(ev.bracketType === 'swiss' || ev.bracketType === 'both') ? renderSwissSection() : ''}
+    ${(ev.bracketType === 'playoffs' || ev.bracketType === 'both') ? renderPlayoffsSection() : ''}
+  `;
+}
+
+function openEventPage(eventId) {
+  state.selectedEventId = eventId;
+  navigateTo('events');
+}
+
+/* --- 5. PLAYERS & TRANSFERS PAGES --- */
+function renderPlayersPage() {
+  const q = state.searchQuery;
+  const filteredPlayers = db.players.filter(p =>
+    !q || p.nick.toLowerCase().includes(q) || p.realName.toLowerCase().includes(q) || getTeam(p.teamId).name.toLowerCase().includes(q)
+  );
+  const filteredTeams = db.teams.filter(t =>
+    !q || t.name.toLowerCase().includes(q)
+  );
+
+  return `
+    <div class="section-title">
+      <span>Teams (${filteredTeams.length})</span>
+      ${state.adminMode ? `<button class="btn btn-sm btn-primary" onclick="openModal('team')">+ Команда</button>` : ''}
+    </div>
+    <div class="news-list">
+      ${filteredTeams.map(t => `
+        <div class="news-item" onclick="openTeamProfile('${t.id}')">
+          <div style="display:flex;align-items:center;gap:8px;font-weight:700;color:#fff;">
+            <img class="team-logo-sm" src="${t.logo}" />
+            <span>${t.country} ${t.name}</span>
+          </div>
+          <div style="font-size:11px;color:#8c9aa8;">
+            ${getTeamPlayers(t.id).length} players • ${t.points} pts
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="section-title">
+      <span>Players (${filteredPlayers.length})</span>
+      ${state.adminMode ? `<button class="btn btn-sm btn-primary" onclick="openModal('player')">+ Игрок</button>` : ''}
+    </div>
+    <div class="news-list">
+      ${filteredPlayers.map(p => {
+        const tm = getTeam(p.teamId);
+        return `
+          <div class="news-item" onclick="openPlayerProfile('${p.id}')">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <img src="${p.photo}" style="width:28px;height:28px;object-fit:cover;border-radius:2px;" />
+              <div>
+                <div style="font-weight:700;color:#fff;">${p.country} ${p.nick} <span style="color:#8c9aa8;font-weight:400;">(${p.realName})</span></div>
+                <div style="font-size:10px;color:#8c9aa8;">Team: ${tm.name} • Age: ${p.age}</div>
               </div>
             </div>
-            <div id="upgrade-target-cards" class="upg-square-grid upgrade-all-targets-scroll"></div>
+            <div style="font-weight:800;color:#6bb0ff;">Rating ${p.rating.toFixed(2)}</div>
           </div>
-        </div>
-      </section>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
 
-      <!-- ДУЭЛИ -->
-      <section id="tab-duels" class="tab-content">
-        <div class="section-header">
-          <h2>Дуэли кейсов</h2>
-          <div id="duel-status-badge" class="hint-text">Лобби готово</div>
-        </div>
-
-        <div id="duel-lobby-view" class="duel-panel">
-          <div class="duel-lobby-top">
-            <div>
-              <h3>Лобби дуэли</h3>
-              <p class="hint-text">Выбери 1 или 2 ботов, выбери свой кейс — победитель забирает дроп и +400 ₽ сверху!</p>
+function renderTransfersPage() {
+  return `
+    <div class="section-title">
+      <span>Player Transfers & Reshuffles</span>
+      ${state.adminMode ? `<button class="btn btn-sm btn-success" onclick="openModal('reshuffle')">⇄ Сделать решафл</button>` : ''}
+    </div>
+    <div class="news-list">
+      ${db.transfers.map(tr => {
+        const toT = getTeam(tr.toTeam);
+        const fromT = tr.fromTeam === 'BENCH'
+          ? { name: 'BENCH', logo: svgLogo('#394450', '#ccc', 'B') }
+          : getTeam(tr.fromTeam);
+        return `
+          <div class="news-item">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <img src="${tr.playerPhoto}" style="width:32px;height:32px;object-fit:cover;border-radius:2px;" />
+              <strong style="color:#fff;font-size:13px;">${tr.playerNick}</strong>
+              <span style="color:#8c9aa8;">${tr.date}</span>
             </div>
-            <div class="multi-open-selector" id="duel-bot-count-selector">
-              <button class="count-chip active" data-bots="1" onclick="setDuelBotCount(1)">1 бот</button>
-              <button class="count-chip" data-bots="2" onclick="setDuelBotCount(2)">2 бота</button>
-            </div>
-          </div>
-          <div id="duel-lobby-slots" class="duel-slots-grid"></div>
-          <div class="duel-actions-row">
-            <button id="duel-start-match-btn" class="primary-btn big-btn" onclick="startDuelMatch()">Начать матч</button>
-          </div>
-        </div>
-
-        <div id="duel-case-select-view" class="duel-panel hidden">
-          <div class="section-header">
-            <h3>Выбери свой кейс</h3>
-            <button class="secondary-btn" onclick="resetDuelToLobby()">← В лобби</button>
-          </div>
-          <div id="duel-bot-picks-info" class="duel-picks-banner"></div>
-          <div id="duel-cases-grid" class="cases-grid"></div>
-        </div>
-
-        <div id="duel-arena-view" class="duel-panel hidden">
-          <div class="section-header">
-            <h3>Бой на кейсах</h3>
-            <button id="duel-rematch-btn" class="secondary-btn hidden" onclick="resetDuelToLobby()">Новый матч</button>
-          </div>
-          <div id="duel-verdict-banner" class="duel-verdict-banner">Крутим кейсы...</div>
-          <div id="duel-competitors-grid" class="duel-competitors-grid"></div>
-        </div>
-      </section>
-
-      <!-- ТРЕЙДЫ -->
-      <section id="tab-trade" class="tab-content">
-        <div class="section-header">
-          <h2>Трейд с ботом</h2>
-          <button class="secondary-btn" onclick="startBotTrade()">Сбросить обмен</button>
-        </div>
-
-        <div id="trade-arena" class="trade-arena hidden">
-          <div class="trade-side">
-            <h3>Твоё предложение (<span id="my-trade-sum">0</span> ₽)</h3>
-            <div id="my-trade-offer" class="trade-box cards-grid small-grid"></div>
-          </div>
-
-          <div class="trade-center">
-            <div style="font-size:28px;">⇄</div>
-            <button id="confirm-trade-btn" class="primary-btn" disabled onclick="confirmTrade()">Обменять</button>
-          </div>
-
-          <div class="trade-side">
-            <h3>Предложение бота (<span id="bot-trade-sum">0</span> ₽)</h3>
-            <div id="bot-trade-offer" class="trade-box cards-grid small-grid"></div>
-          </div>
-        </div>
-
-        <div class="section-header" style="margin-top:20px;">
-          <h3>Твой инвентарь для обмена (<span id="trade-inv-count">0</span>)</h3>
-        </div>
-        <div id="trade-my-inv" class="cards-grid small-grid"></div>
-      </section>
-
-      <!-- ИНВЕНТАРЬ -->
-      <section id="tab-collection" class="tab-content">
-        <div class="stats-bar">
-          <div class="stat-card"><span>Всего скинов</span><b id="stat-total-cards">0</b></div>
-          <div class="stat-card"><span>Стоимость инвентаря</span><b id="stat-inv-value">0 ₽</b></div>
-          <div class="stat-card"><span>Открыто кейсов/паков</span><b id="stat-opened">0</b></div>
-          <div class="stat-card"><span>Успешных апгрейдов</span><b id="stat-upgrades">0</b></div>
-        </div>
-
-        <div class="section-header">
-          <h2>Твой инвентарь</h2>
-          <div class="sort-controls">
-            <select id="col-sort" onchange="renderCollection()">
-              <option value="price-desc">Сначала дорогие</option>
-              <option value="price-asc">Сначала дешёвые</option>
-              <option value="rarity-desc">По редкости (высшие)</option>
-              <option value="rarity-asc">По редкости (низшие)</option>
-            </select>
-            <button class="secondary-btn" onclick="sellAllDuplicates()">Продать дубликаты</button>
-            <select id="sell-rarity-select"></select>
-            <button class="secondary-btn" onclick="sellBySelectedRarity()">Продать редкость</button>
-            <button class="secondary-btn" style="color:#f87171;" onclick="sellAllInventoryCards()">Продать всё</button>
-          </div>
-        </div>
-
-        <div id="collection-grid" class="cards-grid collection-compact-grid"></div>
-      </section>
-
-      <!-- ПРОФИЛЬ -->
-      <section id="tab-profile" class="tab-content">
-        <div class="profile-header-card">
-          <div class="profile-identity">
-            <div class="profile-avatar-wrap">
-              <img id="profile-avatar-img" src="https://placehold.co/160x160/1c1f26/f5b915?text=CS" alt="Avatar" onerror="this.src='https://placehold.co/160x160/1c1f26/f5b915?text=CS'">
-            </div>
-            <div class="profile-edit-fields">
-              <h2>Профиль игрока</h2>
-              <div class="form-row" style="margin:8px 0 0;">
-                <input type="text" id="profile-nick-input" placeholder="Никнейм" maxlength="18" onchange="saveProfileData()">
-                <input type="text" id="profile-avatar-input" placeholder="URL аватарки (https://...)" style="min-width:240px;" onchange="saveProfileData()">
-                <label class="secondary-btn profile-upload-label" style="cursor:pointer;">
-                  Загрузить фото
-                  <input type="file" accept="image/*" style="display:none;" onchange="handleProfileAvatarFile(event)">
-                </label>
-                <button type="button" class="primary-btn" onclick="saveProfileData()">Сохранить</button>
-              </div>
+            <div style="display:flex;align-items:center;gap:8px;font-weight:700;">
+              <img class="team-logo-sm" src="${fromT.logo}" />
+              <span>${fromT.name}</span>
+              <span style="color:#f5b942;">→</span>
+              <img class="team-logo-sm" src="${toT.logo}" />
+              <span style="color:#fff;">${toT.name}</span>
             </div>
           </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
 
-          <div class="stats-bar" style="margin-bottom:0;margin-top:18px;">
-            <div class="stat-card"><span>Баланс</span><b id="prof-stat-balance">0 ₽</b></div>
-            <div class="stat-card"><span>Скинов на сайте</span><b id="prof-stat-onsite">0</b></div>
-            <div class="stat-card"><span>Выведено скинов</span><b id="prof-stat-withdrawn">0</b></div>
-            <div class="stat-card"><span>Открыто кейсов/паков</span><b id="prof-stat-opened">0</b></div>
-            <div class="stat-card"><span>Успешных апгрейдов</span><b id="prof-stat-upgrades">0</b></div>
-            <div class="stat-card"><span>Побед в дуэлях</span><b id="prof-stat-duels">0</b></div>
+/* --- 6. PLAYER PROFILE PAGE --- */
+function openPlayerProfile(playerId) {
+  state.selectedPlayerId = playerId;
+  navigateTo('player_profile');
+}
+
+function renderPlayerProfilePage(playerId) {
+  const p = db.players.find(x => x.id === playerId) || db.players[0];
+  const tm = getTeam(p.teamId);
+  const teamMatches = db.matches.filter(m => m.teamA === p.teamId || m.teamB === p.teamId);
+
+  const statRow = (label, val) => `
+    <div class="stat-bar-row">
+      <div class="stat-bar-label"><span>${label}</span><strong>${val}/100</strong></div>
+      <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${Math.min(100, val)}%;"></div></div>
+    </div>
+  `;
+
+  return `
+    <div style="margin-bottom:8px;display:flex;justify-content:space-between;">
+      <button class="btn btn-sm" onclick="navigateTo('ranking')">← Назад к рейтингу</button>
+      ${state.adminMode ? `<button class="btn btn-sm btn-success" onclick="openModal('reshuffle', { playerId: '${p.id}' })">⇄ Перевести в другую команду</button>` : ''}
+    </div>
+
+    <div class="profile-header-box">
+      <div class="player-top-flex">
+        <img class="player-avatar-big" src="${p.photo}" alt="${p.nick}" />
+        <div style="flex:1;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:20px;">${p.country}</span>
+            <h1 style="font-size:22px;color:#fff;">${p.nick}</h1>
           </div>
+          <div style="color:#8c9aa8;margin-bottom:8px;">${p.realName}</div>
+          <table class="profile-meta-table">
+            <tr><td>Age</td><td>${p.age} years</td></tr>
+            <tr><td>Current team</td><td style="cursor:pointer;color:#6bb0ff;" onclick="openTeamProfile('${tm.id}')">${tm.country} ${tm.name}</td></tr>
+            <tr><td>Prize money</td><td>${p.prize}</td></tr>
+            <tr><td>Rating 3.0</td><td style="color:#5ec25e;">${p.rating.toFixed(2)}</td></tr>
+          </table>
         </div>
+      </div>
+    </div>
 
-        <div class="profile-subtabs-bar">
-          <button type="button" id="prof-subtab-onsite" class="count-chip active" onclick="switchProfileSubtab('onsite')">
-            Скины на сайте (<span id="prof-onsite-count">0</span>)
-          </button>
-          <button type="button" id="prof-subtab-withdrawn" class="count-chip" onclick="switchProfileSubtab('withdrawn')">
-            Выведенные скины (<span id="prof-withdrawn-count">0</span>)
-          </button>
-          <div style="margin-left:auto;">
-            <select id="prof-sort" onchange="renderProfile()">
-              <option value="price-desc">Сначала дорогие</option>
-              <option value="price-asc">Сначала дешёвые</option>
-              <option value="rarity-desc">По редкости (высшие)</option>
-              <option value="rarity-asc">По редкости (низшие)</option>
-            </select>
+    <div class="two-col-split">
+      <div class="profile-header-box">
+        <div class="section-title" style="margin-top:0;"><span>${p.nick} statistics</span></div>
+        ${statRow('Firepower', p.firepower)}
+        ${statRow('Entrying', p.entrying)}
+        ${statRow('Trading', p.trading)}
+        ${statRow('Opening', p.opening)}
+        ${statRow('Closing', p.closing)}
+        ${statRow('Sniping', p.sniping)}
+        ${statRow('Utility', p.utility)}
+      </div>
+
+      <div class="profile-header-box">
+        <div class="section-title" style="margin-top:0;"><span>Recent & upcoming matches</span></div>
+        ${teamMatches.length ? teamMatches.map(m => {
+          const opp = getTeam(m.teamA === p.teamId ? m.teamB : m.teamA);
+          return `
+            <div class="news-item" onclick="openMatchDetail('${m.id}')">
+              <span>vs <strong>${opp.country} ${opp.name}</strong> (${m.event})</span>
+              <strong>${m.status === 'upcoming' ? m.time : `${m.scoreA} : ${m.scoreB}`}</strong>
+            </div>
+          `;
+        }).join('') : '<div style="color:#8c9aa8;">Матчей не найдено</div>'}
+      </div>
+    </div>
+  `;
+}
+
+/* --- 7. TEAM PROFILE PAGE --- */
+function openTeamProfile(teamId) {
+  state.selectedTeamId = teamId;
+  navigateTo('team_profile');
+}
+
+function renderTeamProfilePage(teamId) {
+  const t = getTeam(teamId);
+  const roster = getTeamPlayers(teamId);
+  const rankIdx = db.teams.findIndex(x => x.id === teamId);
+  const teamMatches = db.matches.filter(m => m.teamA === teamId || m.teamB === teamId);
+
+  return `
+    <div style="margin-bottom:8px;">
+      <button class="btn btn-sm" onclick="navigateTo('ranking')">← Назад</button>
+    </div>
+
+    <div class="profile-header-box">
+      <div class="player-top-flex">
+        <img class="team-logo-lg" style="width:78px;height:78px;" src="${t.logo}" alt="${t.name}" />
+        <div style="flex:1;">
+          <h1 style="font-size:22px;color:#fff;">${t.country} ${t.name}</h1>
+          <table class="profile-meta-table">
+            <tr><td>World ranking</td><td>#${rankIdx >= 0 ? rankIdx + 1 : '-'} (${t.points} pts)</td></tr>
+            <tr><td>Weeks in top30 for core</td><td>${t.weeksTop30 || 100}</td></tr>
+            <tr><td>Win rate</td><td>${t.winrate || '60.0%'}</td></tr>
+            <tr><td>Coach</td><td>${t.coach || 'TBD'}</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top:16px;">
+        <span>Active roster (${roster.length})</span>
+        ${state.adminMode ? `<button class="btn btn-sm btn-success" onclick="openModal('reshuffle', { toTeam: '${t.id}' })">+ Добавить игрока в состав</button>` : ''}
+      </div>
+      <div class="roster-grid-5">
+        ${roster.map(p => `
+          <div class="player-tile" onclick="openPlayerProfile('${p.id}')">
+            <img src="${p.photo}" alt="${p.nick}" />
+            <div class="player-tile-nick">${p.country} ${p.nick}</div>
           </div>
-        </div>
+        `).join('')}
+      </div>
+    </div>
 
-        <div id="prof-onsite-panel">
-          <div id="profile-onsite-grid" class="cards-grid collection-compact-grid"></div>
-        </div>
-
-        <div id="prof-withdrawn-panel" class="hidden">
-          <div id="profile-withdrawn-grid" class="cards-grid collection-compact-grid"></div>
-        </div>
-      </section>
-
-      <!-- КРАФТЫ -->
-      <section id="tab-craft" class="tab-content">
-        <div class="section-header">
-          <h2>Контракт обмена (10 скинов одной редкости → 1 скин выше)</h2>
-        </div>
-
-        <div class="craft-slots-bar">
-          <div id="craft-selected-slots" class="craft-slots"></div>
-          <div class="craft-action-box">
-            <div>Выбрано: <b id="craft-count">0</b> / 10</div>
-            <div>Средняя цена: <b id="craft-avg-price">0</b> ₽</div>
-            <button id="do-craft-btn" class="primary-btn" disabled onclick="executeCraft()">Скрафтить</button>
+    <div class="profile-header-box">
+      <div class="section-title" style="margin-top:0;"><span>Recent results for ${t.name}</span></div>
+      ${teamMatches.map(m => {
+        const a = getTeam(m.teamA);
+        const b = getTeam(m.teamB);
+        return `
+          <div class="news-item" onclick="openMatchDetail('${m.id}')">
+            <span>${m.time} • <strong>${a.name}</strong> vs <strong>${b.name}</strong> (${m.event})</span>
+            <strong>${m.status === 'upcoming' ? m.format : `${m.scoreA} : ${m.scoreB}`}</strong>
           </div>
-        </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
 
-        <div class="section-header" style="margin-top:20px;">
-          <h3>Выбери 10 скинов одной редкости</h3>
-          <select id="craft-sort" onchange="renderCraftUI()">
-            <option value="rarity-asc">Сначала низкая редкость</option>
-            <option value="rarity-desc">Сначала высокая редкость</option>
-            <option value="price-asc">Сначала дешёвые</option>
-            <option value="price-desc">Сначала дорогие</option>
+/* ==========================================================================
+   DETAIL MODALS (NEWS, MATCH)
+   ========================================================================== */
+function openNewsDetail(newsId) {
+  const n = db.news.find(x => x.id === newsId);
+  if (!n) return;
+  showModal(n.title, `
+    <div style="font-size:11px;color:#8c9aa8;margin-bottom:10px;">${n.country} • ${n.time} • 💬 ${n.comments} comments</div>
+    ${n.banner ? `<img src="${n.banner}" style="width:100%;max-height:190px;object-fit:cover;margin-bottom:10px;" />` : ''}
+    <p style="color:#e6ecf2;line-height:1.55;">${n.body || n.desc}</p>
+  `);
+}
+
+function openMatchDetail(matchId) {
+  const m = db.matches.find(x => x.id === matchId);
+  if (!m) return;
+  const a = getTeam(m.teamA);
+  const b = getTeam(m.teamB);
+  showModal(`${a.name} vs ${b.name} — ${m.event}`, `
+    <div style="display:flex;justify-content:space-around;align-items:center;padding:14px;background:#222b34;margin-bottom:12px;">
+      <div style="text-align:center;cursor:pointer;" onclick="closeModal();openTeamProfile('${a.id}')">
+        <img class="team-logo-lg" src="${a.logo}" />
+        <div style="font-weight:700;font-size:14px;margin-top:6px;">${a.country} ${a.name}</div>
+      </div>
+      <div style="text-align:center;">
+        <div class="badge ${m.status === 'live' ? 'badge-live' : 'badge-finished'}" style="margin-bottom:6px;">${m.status.toUpperCase()} • ${m.format}</div>
+        <div style="font-size:24px;font-weight:900;color:#fff;">${m.status === 'upcoming' ? 'VS' : `${m.scoreA} : ${m.scoreB}`}</div>
+      </div>
+      <div style="text-align:center;cursor:pointer;" onclick="closeModal();openTeamProfile('${b.id}')">
+        <img class="team-logo-lg" src="${b.logo}" />
+        <div style="font-weight:700;font-size:14px;margin-top:6px;">${b.country} ${b.name}</div>
+      </div>
+    </div>
+    <div style="font-size:12px;color:#cbd5e1;"><strong>Maps / Notes:</strong> ${m.maps || 'No map details'}</div>
+  `);
+}
+
+/* ==========================================================================
+   ADMIN MODALS & CRUD OPERATIONS
+   ========================================================================== */
+function showModal(title, html) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('modal-backdrop').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-backdrop').classList.remove('open');
+}
+
+function closeModalOnBackdrop(e) {
+  if (e.target.id === 'modal-backdrop') closeModal();
+}
+
+function openModal(type, preset = {}) {
+  if (type === 'news') {
+    showModal('Добавить новость', `
+      <div class="form-group">
+        <label>Заголовок новости</label>
+        <input class="form-control" id="f_n_title" placeholder="Например: Spirit sign new AWPer" />
+      </div>
+      <div class="form-group">
+        <label>Краткое описание</label>
+        <input class="form-control" id="f_n_desc" placeholder="Короткий анонс..." />
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Флаг страны</label>
+          <input class="form-control" id="f_n_country" value="🌍" />
+        </div>
+        <div class="form-group">
+          <label>Время</label>
+          <input class="form-control" id="f_n_time" value="just now" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Текст статьи</label>
+        <textarea class="form-control" rows="4" id="f_n_body" placeholder="Полный текст новости..."></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="submitAddNews()">Опубликовать</button>
+    `);
+  }
+
+  if (type === 'match') {
+    const teamOpts = db.teams.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+    showModal('Добавить матч', `
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Команда A</label>
+          <select class="form-control" id="f_m_a">${teamOpts}</select>
+        </div>
+        <div class="form-group">
+          <label>Команда B</label>
+          <select class="form-control" id="f_m_b">${teamOpts}</select>
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Статус</label>
+          <select class="form-control" id="f_m_status">
+            <option value="upcoming">Upcoming</option>
+            <option value="live">LIVE</option>
+            <option value="finished">Finished (Result)</option>
           </select>
         </div>
-        <div id="craft-inv-grid" class="cards-grid small-grid"></div>
-      </section>
-
-      <!-- АДМИНКА -->
-      <section id="tab-admin" class="tab-content">
-        <div id="admin-login-box" class="admin-login">
-          <h3>Вход в админ-панель</h3>
-          <input type="password" id="admin-pass-input" placeholder="Пароль" onkeydown="if(event.key==='Enter')checkAdminPass()">
-          <button class="primary-btn" onclick="checkAdminPass()">Войти</button>
-        </div>
-
-        <div id="admin-panel-content" class="hidden">
-          <!-- ВЫДАЧА БАЛАНСА -->
-          <div class="admin-block">
-            <h3>Выдача баланса</h3>
-            <div class="form-row">
-              <input type="text" id="admin-balance-target" placeholder="Ник / аккаунт (пусто = себе)">
-              <input type="number" id="admin-balance-amount" placeholder="Сумма (₽)" step="any">
-              <button class="primary-btn" onclick="adminGiveBalance('add')">Выдать / Списать</button>
-              <button class="secondary-btn" onclick="adminGiveBalance('set')">Установить баланс</button>
-            </div>
-            <div class="admin-cloud-actions" style="margin-top:10px;">
-              <button type="button" class="secondary-btn" onclick="adminQuickGiveBalance(1000)">+1 000 ₽ себе</button>
-              <button type="button" class="secondary-btn" onclick="adminQuickGiveBalance(10000)">+10 000 ₽ себе</button>
-              <button type="button" class="secondary-btn" onclick="adminQuickGiveBalance(100000)">+100 000 ₽ себе</button>
-              <button type="button" class="secondary-btn" style="color:#f87171;border-color:rgba(248,113,113,0.45);" onclick="adminDeleteAllMoney()">🗑 Удалить все деньги</button>
-            </div>
-            <div id="admin-balance-status" class="hint-text" style="margin-top:8px;font-weight:700;"></div>
-          </div>
-
-          <!-- МНОЖИТЕЛИ STATTRAK И СУВЕНИРА -->
-          <div class="admin-block">
-            <h3>Настройки StatTrak™ и Сувенирной версии</h3>
-            <p class="hint-text">Сувенирная версия — самая дорогая. В настройках каждого скина можно отдельно разрешить/запретить StatTrak и Сувенир.</p>
-            <div class="form-row">
-              <label class="color-pick-label">
-                <span>Множитель StatTrak:</span>
-                <input type="number" id="cfg-st-mult" step="0.1" min="1" style="width:90px;" onchange="saveSpecialRates()">
-              </label>
-              <label class="color-pick-label">
-                <span>Шанс StatTrak (0..1):</span>
-                <input type="number" id="cfg-st-chance" step="0.01" min="0" max="1" style="width:90px;" onchange="saveSpecialRates()">
-              </label>
-              <label class="color-pick-label">
-                <span>Множитель Сувенир:</span>
-                <input type="number" id="cfg-souv-mult" step="0.1" min="1" style="width:90px;" onchange="saveSpecialRates()">
-              </label>
-              <label class="color-pick-label">
-                <span>Шанс Сувенир (0..1):</span>
-                <input type="number" id="cfg-souv-chance" step="0.01" min="0" max="1" style="width:90px;" onchange="saveSpecialRates()">
-              </label>
-            </div>
-          </div>
-
-          <!-- ОБЛАКО -->
-          <div class="admin-block">
-            <h3>Облачная синхронизация (JSONBin.io)</h3>
-            <div class="form-row">
-              <input type="text" id="cfg-bin-id" placeholder="Bin ID">
-              <input type="text" id="cfg-api-key" placeholder="X-Master-Key">
-              <button class="secondary-btn" onclick="saveCloudConfig()">Сохранить ключи</button>
-            </div>
-            <div class="admin-cloud-actions">
-              <button id="push-cloud-catalog-btn" class="primary-btn" onclick="pushCatalogToCloud()">☁ Залить всё в облако</button>
-              <button class="secondary-btn" onclick="syncCatalogFromCloud(true)">⬇ Загрузить из облака</button>
-            </div>
-          </div>
-
-          <!-- КАТЕГОРИИ КЕЙСОВ -->
-          <div class="admin-block">
-            <h3>Категории кейсов и звук</h3>
-            <div class="form-row">
-              <input type="text" id="new-case-cat-name" placeholder="Название категории">
-              <button class="primary-btn" onclick="adminAddCaseCategory()">+ Категория</button>
-              <label class="color-pick-label">
-                <span>Громкость:</span>
-                <input type="range" id="sound-volume-slider" min="0" max="100" value="45" oninput="setSoundVolume(this.value)">
-                <span id="sound-volume-label">45%</span>
-              </label>
-            </div>
-            <div id="admin-case-categories-list" class="admin-categories-list"></div>
-          </div>
-
-          <!-- РЕДКОСТИ -->
-          <div class="admin-block">
-            <div class="section-header">
-              <h3 style="margin:0;">Редкости скинов (перетащи для смены иерархии)</h3>
-              <button type="button" class="secondary-btn" onclick="loadStandardCS2Rarities()">⚡ Загрузить редкости из КС</button>
-            </div>
-            <div class="form-row">
-              <input type="text" id="new-rar-name" placeholder="Название (напр. Тайное)">
-              <label class="color-pick-label">
-                <span>Цветов:</span>
-                <select id="new-rar-color-count" onchange="renderNewRarityColorInputs()">
-                  <option value="1">1 цвет</option>
-                  <option value="2" selected>2 цвета</option>
-                  <option value="3">3 цвета</option>
-                  <option value="4">4 цвета</option>
-                  <option value="5">5 цветов</option>
-                </select>
-              </label>
-              <div id="new-rar-colors-box" class="rar-colors-inline"></div>
-              <input type="text" id="new-rar-weight" placeholder="Вес кейсы (10)" style="width:120px;">
-              <input type="text" id="new-rar-pack-weight" placeholder="Вес паки (10)" style="width:120px;">
-              <button class="primary-btn" onclick="adminAddRarity()">+ Добавить редкость</button>
-            </div>
-            <div id="admin-rarities-list" class="admin-rarities-grid"></div>
-          </div>
-
-          <!-- СОЗДАТЬ КЕЙС -->
-          <div class="admin-block">
-            <h3>Создать кейс</h3>
-            <div class="card-creator-layout">
-              <div>
-                <div class="form-row">
-                  <input type="text" id="new-case-name" placeholder="Название кейса" oninput="updateCasePreview()">
-                  <input type="number" id="new-case-price" placeholder="Цена (₽)" value="500" oninput="updateCasePreview()">
-                  <select id="new-case-category" onchange="updateCasePreview()"></select>
-                  <input type="text" id="new-case-img" placeholder="URL обложки кейса" oninput="updateCasePreview()">
-                </div>
-                <div class="case-skin-picker-toolbar">
-                  <input type="text" id="case-picker-search" placeholder="Поиск по оружию или скину..." oninput="renderCaseSkinPicker('create')">
-                  <select id="case-picker-rarity" onchange="renderCaseSkinPicker('create')"></select>
-                  <input type="number" id="case-picker-min-price" class="price-search-input" placeholder="От ₽" min="0" oninput="renderCaseSkinPicker('create')">
-                  <input type="number" id="case-picker-max-price" class="price-search-input" placeholder="До ₽" min="0" oninput="renderCaseSkinPicker('create')">
-                  <select id="case-picker-sort" onchange="renderCaseSkinPicker('create')">
-                    <option value="price-desc">Сначала дорогие</option>
-                    <option value="price-asc">Сначала дешёвые</option>
-                    <option value="rarity-desc">По редкости (высшие)</option>
-                    <option value="rarity-asc">По редкости (низшие)</option>
-                  </select>
-                  <button type="button" class="secondary-btn" onclick="resetCaseSkinPicker('create')">Сброс</button>
-                  <button type="button" class="secondary-btn" onclick="selectFilteredCaseSkins('create', true)">Выбрать найденные</button>
-                  <button type="button" class="secondary-btn" onclick="selectFilteredCaseSkins('create', false)">Снять выбор</button>
-                </div>
-                <div class="hint-text" style="margin-bottom:8px;">Выбрано скинов: <b id="case-picker-selected-count">0</b> (показано: <b id="case-picker-shown-count">0</b>)</div>
-                <div id="admin-case-cards-selector" class="case-skin-picker-grid"></div>
-                <div class="form-row">
-                  <button class="primary-btn" onclick="adminAddCase()">+ Создать кейс</button>
-                </div>
-              </div>
-              <div id="case-creator-preview" class="creator-preview-box"></div>
-            </div>
-          </div>
-
-          <!-- РЕДАКТИРОВАНИЕ КЕЙСОВ -->
-          <div class="admin-block">
-            <h3>Управление кейсами (<span id="admin-cases-count">0</span>)</h3>
-            <div id="admin-edit-case-panel" class="hidden" style="margin-bottom:18px;padding:14px;border:1px solid var(--accent-gold);border-radius:12px;">
-              <div class="section-header">
-                <h4>Редактирование: <span id="edit-case-heading"></span></h4>
-                <button class="secondary-btn" onclick="cancelEditCase()">Закрыть</button>
-              </div>
-              <div class="card-creator-layout">
-                <div>
-                  <div class="form-row">
-                    <input type="text" id="edit-case-name" placeholder="Название" oninput="updateEditCasePreview()">
-                    <input type="number" id="edit-case-price" placeholder="Цена" oninput="updateEditCasePreview()">
-                    <select id="edit-case-category" onchange="updateEditCasePreview()"></select>
-                    <input type="text" id="edit-case-img" placeholder="URL обложки" oninput="updateEditCasePreview()">
-                  </div>
-                  <div class="case-skin-picker-toolbar">
-                    <input type="text" id="edit-case-picker-search" placeholder="Поиск по оружию или скину..." oninput="renderCaseSkinPicker('edit')">
-                    <select id="edit-case-picker-rarity" onchange="renderCaseSkinPicker('edit')"></select>
-                    <input type="number" id="edit-case-picker-min-price" class="price-search-input" placeholder="От ₽" min="0" oninput="renderCaseSkinPicker('edit')">
-                    <input type="number" id="edit-case-picker-max-price" class="price-search-input" placeholder="До ₽" min="0" oninput="renderCaseSkinPicker('edit')">
-                    <select id="edit-case-picker-sort" onchange="renderCaseSkinPicker('edit')">
-                      <option value="price-desc">Сначала дорогие</option>
-                      <option value="price-asc">Сначала дешёвые</option>
-                      <option value="rarity-desc">По редкости (высшие)</option>
-                      <option value="rarity-asc">По редкости (низшие)</option>
-                    </select>
-                    <button type="button" class="secondary-btn" onclick="resetCaseSkinPicker('edit')">Сброс</button>
-                    <button type="button" class="secondary-btn" onclick="selectFilteredCaseSkins('edit', true)">Выбрать найденные</button>
-                    <button type="button" class="secondary-btn" onclick="selectFilteredCaseSkins('edit', false)">Снять выбор</button>
-                  </div>
-                  <div class="hint-text" style="margin-bottom:8px;">Выбрано скинов: <b id="edit-case-picker-selected-count">0</b> (показано: <b id="edit-case-picker-shown-count">0</b>)</div>
-                  <div id="admin-edit-case-cards-selector" class="case-skin-picker-grid"></div>
-                  <div class="form-row">
-                    <button class="primary-btn" onclick="saveEditedCase()">Сохранить кейс</button>
-                    <button class="secondary-btn" style="color:#f87171;" onclick="deleteEditingCase()">Удалить кейс</button>
-                  </div>
-                </div>
-                <div id="edit-case-preview" class="creator-preview-box"></div>
-              </div>
-            </div>
-            <div id="admin-cases-list" class="admin-cases-manage-grid"></div>
-          </div>
-
-          <!-- АВТО-ЗАГРУЗКА ВСЕХ СКИНОВ CS2 -->
-          <div class="admin-block">
-            <h3>Авто-загрузка всех скинов CS2 (картинки + цены)</h3>
-            <p class="hint-text">Скачивает полную базу скинов CS2 на русском из публичного API, подставляет примерные рыночные цены в рублях и добавляет к тебе в каталог.</p>
-            <div class="form-row">
-              <label class="color-pick-label">
-                <span>Лимит скинов (0 = все ~1800):</span>
-                <input type="number" id="bulk-import-limit" value="0" min="0" step="50" style="width:100px;">
-              </label>
-              <label class="color-pick-label">
-                <span>Курс USD → ₽:</span>
-                <input type="number" id="bulk-import-rate" value="95" min="1" step="1" style="width:80px;">
-              </label>
-              <button type="button" id="bulk-import-cs2-btn" class="primary-btn" onclick="importAllCS2SkinsFromAPI()">⬇ Загрузить все скины CS2</button>
-                  <button type="button" id="import-missing-variants-btn" class="secondary-btn" onclick="importMissingDopplerAndVariants()">✨ Добавить недостающие скины</button>
-            </div>
-            <div id="bulk-import-status" class="hint-text" style="font-weight:700;"></div>
-          </div>
-
-          <!-- СОЗДАТЬ СКИН -->
-          <div class="admin-block">
-            <h3>Добавить скин</h3>
-            <div class="card-creator-layout">
-              <div>
-                <div class="form-row">
-                  <input type="text" id="new-skin-weapon" placeholder="Оружие (напр. AK-47)" oninput="updateCardPreview()">
-                  <input type="text" id="new-skin-name" placeholder="Название скина (напр. Redline)" oninput="updateCardPreview()">
-                  <select id="new-skin-rarity" onchange="updateCardPreview()"></select>
-                  <input type="number" id="new-skin-price" placeholder="Базовая цена FN (₽)" value="1200" oninput="updateCardPreview()">
-                  <input type="text" id="new-skin-img" placeholder="URL картинки скина" oninput="updateCardPreview()">
-                </div>
-                <div class="form-row">
-                  <label class="holo-check-label">
-                    <input type="checkbox" id="new-skin-has-st" checked onchange="updateCardPreview()"> Есть StatTrak™ версия
-                  </label>
-                  <label class="holo-check-label">
-                    <input type="checkbox" id="new-skin-has-souv" checked onchange="updateCardPreview()"> Есть Сувенирная версия (самая дорогая)
-                  </label>
-                </div>
-                <div class="form-row">
-                  <span class="hint-text">Предпросмотр в админке:</span>
-                  <select id="preview-edition" onchange="updateCardPreview()">
-                    <option value="normal">Обычный</option>
-                    <option value="stattrak">StatTrak™</option>
-                    <option value="souvenir">Сувенир</option>
-                  </select>
-                  <select id="preview-wear" onchange="updateCardPreview()">
-                    <option value="FN">FN</option>
-                    <option value="MW">MW</option>
-                    <option value="FT">FT</option>
-                    <option value="WW">WW</option>
-                    <option value="BS">BS</option>
-                  </select>
-                </div>
-                <button class="primary-btn" onclick="adminAddCard()">+ Добавить скин</button>
-              </div>
-              <div id="card-creator-preview" class="creator-preview-box"></div>
-            </div>
-          </div>
-
-          <!-- РЕДАКТИРОВАНИЕ СКИНОВ -->
-          <div class="admin-block">
-            <div class="section-header">
-              <h3 style="margin:0;">Все скины (<span id="admin-cards-count">0</span>) — кликни для редактирования</h3>
-              <button type="button" class="secondary-btn" style="color:#f87171;border-color:rgba(248,113,113,0.45);" onclick="adminDeleteAllCards()">🗑 Удалить все скины</button>
-            </div>
-            <div id="admin-edit-card-panel" class="hidden" style="margin-bottom:18px;padding:14px;border:1px solid var(--accent-gold);border-radius:12px;">
-              <div class="section-header">
-                <h4>Редактирование скина: <span id="edit-skin-heading"></span></h4>
-                <button class="secondary-btn" onclick="cancelEditCard()">Закрыть</button>
-              </div>
-              <div class="card-creator-layout">
-                <div>
-                  <div class="form-row">
-                    <input type="text" id="edit-skin-weapon" placeholder="Оружие" oninput="updateEditCardPreview()">
-                    <input type="text" id="edit-skin-name" placeholder="Название скина" oninput="updateEditCardPreview()">
-                    <select id="edit-skin-rarity" onchange="updateEditCardPreview()"></select>
-                    <input type="number" id="edit-skin-price" placeholder="Базовая цена FN (₽)" oninput="updateEditCardPreview()">
-                    <input type="text" id="edit-skin-img" placeholder="URL картинки" oninput="updateEditCardPreview()">
-                  </div>
-                  <div class="form-row">
-                    <label class="holo-check-label">
-                      <input type="checkbox" id="edit-skin-has-st" onchange="updateEditCardPreview()"> Есть StatTrak™ версия
-                    </label>
-                    <label class="holo-check-label">
-                      <input type="checkbox" id="edit-skin-has-souv" onchange="updateEditCardPreview()"> Есть Сувенирная версия
-                    </label>
-                  </div>
-                  <div class="form-row">
-                    <button class="primary-btn" onclick="saveEditedCard()">Сохранить скин</button>
-                    <button class="secondary-btn" style="color:#f87171;" onclick="deleteEditingCard()">Удалить скин</button>
-                  </div>
-                  <div class="edit-panel-multi-box">
-                    <div class="bulk-price-toolbar" style="margin-bottom:8px;">
-                      <div class="bulk-price-info">
-                        <span>Выбрано для редактирования: <b id="admin-selected-cards-count">0</b></span>
-                        <button type="button" class="secondary-btn" onclick="clearSelectedAdminCards()">Снять выбор</button>
-                      </div>
-                      <div class="bulk-price-controls">
-                        <button type="button" class="primary-btn" onclick="saveAllSelectedIndividualSkins()">💾 Сохранить цены всех выбранных</button>
-                      </div>
-                    </div>
-                    <div class="form-row" style="margin-bottom:8px;">
-                      <input type="text" id="edit-multi-search" placeholder="Найти скины и кликнуть по ним..." oninput="renderEditPanelSkinSelector()">
-                      <select id="edit-multi-rarity" onchange="renderEditPanelSkinSelector()"></select>
-                    </div>
-                    <div id="edit-panel-skins-selector" class="edit-panel-skins-list"></div>
-                    <div id="edit-selected-individual-list" class="edit-individual-prices-list"></div>
-                  </div>
-                </div>
-                <div id="edit-card-preview" class="creator-preview-box"></div>
-              </div>
-            </div>
-                        <div id="admin-all-cards" class="cards-grid small-grid"></div>
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <!-- СТАРТОВЫЙ БАЛАНС -->
-  <div id="start-balance-modal" class="modal hidden">
-    <div class="modal-content start-balance-modal-box">
-      <h3>Выбор стартового баланса</h3>
-      <p class="hint-text">Выбери стартовую сумму от <b>1 ₽</b> до <b>1500 ₽</b>.</p>
-      <div class="start-balance-readout"><span id="start-balance-display">1500</span> ₽</div>
-      <input type="range" id="start-balance-range" min="1" max="1500" value="1500" class="start-balance-slider" oninput="syncStartBalanceFromRange(this.value)">
-      <input type="number" id="start-balance-input" min="1" max="1500" value="1500" style="width:140px;text-align:center;" oninput="syncStartBalanceFromInput(this.value)">
-      <div class="start-balance-presets">
-        <button type="button" class="secondary-btn" onclick="setStartBalanceValue(1)">1 ₽</button>
-        <button type="button" class="secondary-btn" onclick="setStartBalanceValue(500)">500 ₽</button>
-        <button type="button" class="secondary-btn" onclick="setStartBalanceValue(1000)">1000 ₽</button>
-        <button type="button" class="secondary-btn" onclick="setStartBalanceValue(1500)">1500 ₽</button>
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="primary-btn big-btn" onclick="confirmStartBalance()">Начать игру</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- МОДАЛКА ВЫИГРЫША -->
-  <div id="win-modal" class="modal hidden" onclick="if(event.target===this)closeWinModal()">
-    <div class="modal-content">
-      <h3 id="win-modal-title">Тебе выпало!</h3>
-      <div id="win-card-container" class="win-cards-stage"></div>
-      <div class="modal-actions">
-        <button id="sell-won-btn" class="secondary-btn" onclick="sellWonCard()">Продать</button>
-        <button class="primary-btn" onclick="closeWinModal()">Забрать в инвентарь</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 3D МОДАЛКА СКИНА -->
-  <div id="card-3d-modal" class="modal hidden" onclick="closeCard3DModal(event)">
-    <div class="modal-3d-dialog">
-      <button class="modal-close-x" onclick="closeCard3DModal()">✕</button>
-      <div id="stage-3d" class="stage-3d">
-        <div id="card-3d-flipper" class="card-3d-flipper">
-          <div id="card-3d-front" class="card-3d-front"></div>
-          <div class="card-3d-back">
-            <div class="back-brand">CS<span>LUDKA</span></div>
-            <small>Покрути скин мышью или пальцем</small>
-          </div>
+        <div class="form-group">
+          <label>Время / Дата</label>
+          <input class="form-control" id="f_m_time" value="18:00" />
         </div>
       </div>
-      <div id="card-3d-info" class="card-3d-info"></div>
-    </div>
-  </div>
-
-  <script src="data.js"></script>
-  <script src="app.js"></script>
-
-  <!-- МОДАЛКА ЗАМЕНЫ СКИНА В ПРОФИЛЕ -->
-  <div id="profile-swap-modal" class="modal-overlay hidden" onclick="closeProfileSwapModal(event)">
-    <div class="modal-card profile-swap-modal-card" onclick="event.stopPropagation()">
-      <div class="modal-head">
-        <h3>Замена скина: <span id="swap-source-skin-title"></span> (<span id="swap-source-skin-price"></span>)</h3>
-        <button type="button" class="secondary-btn" onclick="closeProfileSwapModal()">✕</button>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Счёт A</label>
+          <input type="number" class="form-control" id="f_m_sa" value="0" />
+        </div>
+        <div class="form-group">
+          <label>Счёт B</label>
+          <input type="number" class="form-control" id="f_m_sb" value="0" />
+        </div>
       </div>
-      <div class="hint-text" style="margin-bottom:10px;">
-        Доступны скины такой же стоимости или дешевле (дороже выбранного скина не предлагаются).
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Турнир</label>
+          <input class="form-control" id="f_m_event" value="ESL Pro League" />
+        </div>
+        <div class="form-group">
+          <label>Формат</label>
+          <input class="form-control" id="f_m_fmt" value="BO3" />
+        </div>
       </div>
-      <div id="profile-swap-candidates-grid" class="profile-swap-grid"></div>
-    </div>
-  </div>
+      <button class="btn btn-primary" onclick="submitAddMatch()">Сохранить матч</button>
+    `);
+  }
 
+  if (type === 'team') {
+    showModal('Добавить команду', `
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Название команды</label>
+          <input class="form-control" id="f_t_name" placeholder="Например: Astralis" />
+        </div>
+        <div class="form-group">
+          <label>Флаг</label>
+          <input class="form-control" id="f_t_country" value="🇩🇰" />
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>HLTV очки</label>
+          <input type="number" class="form-control" id="f_t_pts" value="350" />
+        </div>
+        <div class="form-group">
+          <label>Тренер</label>
+          <input class="form-control" id="f_t_coach" value="Coach" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Логотип с ПК (или оставь авто-логотип)</label>
+        <input type="file" accept="image/*" class="form-control" id="f_t_file" />
+      </div>
+      <button class="btn btn-primary" onclick="submitAddTeam()">Создать команду</button>
+    `);
+  }
+
+  if (type === 'player') {
+    const teamOpts = db.teams.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+    showModal('Добавить игрока', `
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Никнейм</label>
+          <input class="form-control" id="f_p_nick" placeholder="s1mple" />
+        </div>
+        <div class="form-group">
+          <label>Имя и фамилия</label>
+          <input class="form-control" id="f_p_real" placeholder="Oleksandr Kostyliev" />
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Команда</label>
+          <select class="form-control" id="f_p_team">${teamOpts}</select>
+        </div>
+        <div class="form-group">
+          <label>Страна (флаг)</label>
+          <input class="form-control" id="f_p_country" value="🇺🇦" />
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Возраст</label>
+          <input type="number" class="form-control" id="f_p_age" value="25" />
+        </div>
+        <div class="form-group">
+          <label>Rating 3.0</label>
+          <input type="number" step="0.01" class="form-control" id="f_p_rating" value="1.15" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Фото игрока с ПК</label>
+        <input type="file" accept="image/*" class="form-control" id="f_p_file" />
+      </div>
+      <button class="btn btn-primary" onclick="submitAddPlayer()">Добавить игрока</button>
+    `);
+  }
+
+  if (type === 'reshuffle') {
+    const pOpts = db.players.map(p => `<option value="${p.id}" ${preset.playerId === p.id ? 'selected' : ''}>${p.nick} (${getTeam(p.teamId).name})</option>`).join('');
+    const tOpts = `<option value="BENCH">BENCH (Запас / Свободный агент)</option>` +
+      db.teams.map(t => `<option value="${t.id}" ${preset.toTeam === t.id ? 'selected' : ''}>${t.name}</option>`).join('');
+    showModal('Решафл — Перевод игрока', `
+      <div class="form-group">
+        <label>Выберите игрока</label>
+        <select class="form-control" id="f_tr_player">${pOpts}</select>
+      </div>
+      <div class="form-group">
+        <label>Новая команда</label>
+        <select class="form-control" id="f_tr_team">${tOpts}</select>
+      </div>
+      <button class="btn btn-success" onclick="submitReshuffle()">Подтвердить решафл</button>
+    `);
+  }
+
+  if (type === 'event') {
+    showModal('Создать турнир и сетку', `
+      <div class="form-group">
+        <label>Название турнира</label>
+        <input class="form-control" id="f_ev_name" placeholder="IEM Katowice 2027" />
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Формат сетки</label>
+          <select class="form-control" id="f_ev_type">
+            <option value="both">Швейцарка + Плей-офф</option>
+            <option value="swiss">Только Швейцарка (Swiss)</option>
+            <option value="playoffs">Только Плей-офф (Playoffs)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Призовой фонд</label>
+          <input class="form-control" id="f_ev_prize" value="$1,000,000" />
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Локация</label>
+          <input class="form-control" id="f_ev_loc" value="🇵🇱 Katowice" />
+        </div>
+        <div class="form-group">
+          <label>Даты</label>
+          <input class="form-control" id="f_ev_dates" value="Feb 2027" />
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="submitAddEvent()">Создать турнир</button>
+    `);
+  }
+}
+
+function submitAddNews() {
+  const title = document.getElementById('f_n_title').value.trim();
+  if (!title) return alert('Введи заголовок');
+  db.news.unshift({
+    id: 'n_' + Date.now(),
+    title,
+    desc: document.getElementById('f_n_desc').value.trim() || title,
+    country: document.getElementById('f_n_country').value.trim() || '🌍',
+    time: document.getElementById('f_n_time').value.trim() || 'just now',
+    comments: 0,
+    featured: false,
+    body: document.getElementById('f_n_body').value.trim() || title
+  });
+  saveDB();
+  closeModal();
+  renderAll();
+}
+
+function deleteNews(id) {
+  db.news = db.news.filter(n => n.id !== id);
+  saveDB();
+  renderMain();
+}
+
+function submitAddMatch() {
+  const teamA = document.getElementById('f_m_a').value;
+  const teamB = document.getElementById('f_m_b').value;
+  const status = document.getElementById('f_m_status').value;
+  db.matches.unshift({
+    id: 'm_' + Date.now(),
+    status,
+    time: document.getElementById('f_m_time').value.trim() || '20:00',
+    teamA,
+    teamB,
+    scoreA: Number(document.getElementById('f_m_sa').value) || 0,
+    scoreB: Number(document.getElementById('f_m_sb').value) || 0,
+    event: document.getElementById('f_m_event').value.trim() || 'Custom Cup',
+    format: document.getElementById('f_m_fmt').value.trim() || 'BO3',
+    maps: 'Added via Admin Panel'
+  });
+  saveDB();
+  closeModal();
+  renderAll();
+}
+
+function openEditMatchModal(id) {
+  const m = db.matches.find(x => x.id === id);
+  if (!m) return;
+  showModal('Редактировать матч', `
+    <div class="form-row-2">
+      <div class="form-group">
+        <label>Статус</label>
+        <select class="form-control" id="em_status">
+          <option value="upcoming" ${m.status === 'upcoming' ? 'selected' : ''}>Upcoming</option>
+          <option value="live" ${m.status === 'live' ? 'selected' : ''}>LIVE</option>
+          <option value="finished" ${m.status === 'finished' ? 'selected' : ''}>Finished</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Время / Дата</label>
+        <input class="form-control" id="em_time" value="${m.time}" />
+      </div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group">
+        <label>Счёт ${getTeam(m.teamA).name}</label>
+        <input type="number" class="form-control" id="em_sa" value="${m.scoreA}" />
+      </div>
+      <div class="form-group">
+        <label>Счёт ${getTeam(m.teamB).name}</label>
+        <input type="number" class="form-control" id="em_sb" value="${m.scoreB}" />
+      </div>
+    </div>
+    <button class="btn btn-success" onclick="saveEditedMatch('${m.id}')">Сохранить</button>
+  `);
+}
+
+function saveEditedMatch(id) {
+  const m = db.matches.find(x => x.id === id);
+  if (!m) return;
+  m.status = document.getElementById('em_status').value;
+  m.time = document.getElementById('em_time').value;
+  m.scoreA = Number(document.getElementById('em_sa').value) || 0;
+  m.scoreB = Number(document.getElementById('em_sb').value) || 0;
+  saveDB();
+  closeModal();
+  renderAll();
+}
+
+function deleteMatch(id) {
+  db.matches = db.matches.filter(m => m.id !== id);
+  saveDB();
+  renderAll();
+}
+
+function submitAddTeam() {
+  const name = document.getElementById('f_t_name').value.trim();
+  if (!name) return alert('Введи название команды');
+  const fileInput = document.getElementById('f_t_file');
+  const createWithLogo = logoData => {
+    db.teams.push({
+      id: 't_' + Date.now(),
+      name,
+      country: document.getElementById('f_t_country').value.trim() || '🌍',
+      points: Number(document.getElementById('f_t_pts').value) || 200,
+      coach: document.getElementById('f_t_coach').value.trim() || 'Coach',
+      streak: 0,
+      winrate: '50.0%',
+      weeksTop30: 1,
+      logo: logoData || svgLogo('#2b3947', '#fff', name.slice(0, 3).toUpperCase())
+    });
+    saveDB();
+    closeModal();
+    renderAll();
+  };
+
+  if (fileInput.files && fileInput.files[0]) {
+    fileToBase64(fileInput.files[0], createWithLogo);
+  } else {
+    createWithLogo(null);
+  }
+}
+
+function deleteTeam(id) {
+  if (db.teams.length <= 2) return alert('Должно остаться минимум 2 команды');
+  db.teams = db.teams.filter(t => t.id !== id);
+  db.players.forEach(p => { if (p.teamId === id) p.teamId = 'BENCH'; });
+  saveDB();
+  renderAll();
+}
+
+function submitAddPlayer() {
+  const nick = document.getElementById('f_p_nick').value.trim();
+  if (!nick) return alert('Введи никнейм игрока');
+  const fileInput = document.getElementById('f_p_file');
+  const createWithPhoto = photoData => {
+    db.players.push({
+      id: 'p_' + Date.now(),
+      nick,
+      realName: document.getElementById('f_p_real').value.trim() || nick,
+      age: Number(document.getElementById('f_p_age').value) || 22,
+      country: document.getElementById('f_p_country').value.trim() || '🌍',
+      teamId: document.getElementById('f_p_team').value,
+      prize: '$100,000',
+      rating: Number(document.getElementById('f_p_rating').value) || 1.10,
+      firepower: 75, entrying: 65, trading: 70, opening: 68, closing: 70, sniping: 20, utility: 70,
+      photo: photoData || svgPlayer('#2b3947', nick)
+    });
+    saveDB();
+    closeModal();
+    renderAll();
+  };
+
+  if (fileInput.files && fileInput.files[0]) {
+    fileToBase64(fileInput.files[0], createWithPhoto);
+  } else {
+    createWithPhoto(null);
+  }
+}
+
+function submitReshuffle() {
+  const playerId = document.getElementById('f_tr_player').value;
+  const newTeamId = document.getElementById('f_tr_team').value;
+  const player = db.players.find(p => p.id === playerId);
+  if (!player) return;
+
+  const oldTeamId = player.teamId;
+  player.teamId = newTeamId;
+
+  db.transfers.unshift({
+    id: 'tr_' + Date.now(),
+    playerNick: player.nick,
+    playerPhoto: player.photo,
+    fromTeam: oldTeamId,
+    toTeam: newTeamId,
+    date: 'Just now'
+  });
+
+  saveDB();
+  closeModal();
+  renderAll();
+}
+
+function submitAddEvent() {
+  const name = document.getElementById('f_ev_name').value.trim();
+  if (!name) return alert('Введи название турнира');
+  const tIds = db.teams.slice(0, 8).map(t => t.id);
+  const newEv = {
+    id: 'ev_' + Date.now(),
+    name,
+    prizePool: document.getElementById('f_ev_prize').value.trim() || '$250,000',
+    teamsCount: tIds.length,
+    location: document.getElementById('f_ev_loc').value.trim() || '🌍 Online',
+    dates: document.getElementById('f_ev_dates').value.trim() || '2027',
+    status: 'UPCOMING',
+    bracketType: document.getElementById('f_ev_type').value,
+    swissMatches: [
+      { id: 'sw_n1', stage: '0:0', teamA: tIds[0] || 'furia', teamB: tIds[1] || 'mouz', scoreA: 0, scoreB: 0 },
+      { id: 'sw_n2', stage: '0:0', teamA: tIds[2] || 'spirit', teamB: tIds[3] || 'vitality', scoreA: 0, scoreB: 0 }
+    ],
+    swissQualified: { '3-0': [tIds[0]], '3-1': [tIds[1]], '3-2': [tIds[2]] },
+    swissEliminated: { '0-3': [tIds[7]], '1-3': [tIds[6]], '2-3': [tIds[5]] },
+    playoffs: {
+      qf: [
+        { id: 'qf_a', teamA: tIds[0] || 'furia', teamB: tIds[7] || 'navi', scoreA: 0, scoreB: 0 },
+        { id: 'qf_b', teamA: tIds[1] || 'mouz', teamB: tIds[6] || 'betboom', scoreA: 0, scoreB: 0 },
+        { id: 'qf_c', teamA: tIds[2] || 'spirit', teamB: tIds[5] || 'aurora', scoreA: 0, scoreB: 0 },
+        { id: 'qf_d', teamA: tIds[3] || 'vitality', teamB: tIds[4] || 'falcons', scoreA: 0, scoreB: 0 }
+      ],
+      sf: [
+        { id: 'sf_a', teamA: tIds[0] || 'furia', teamB: tIds[1] || 'mouz', scoreA: 0, scoreB: 0 },
+        { id: 'sf_b', teamA: tIds[2] || 'spirit', teamB: tIds[3] || 'vitality', scoreA: 0, scoreB: 0 }
+      ],
+      gf: [
+        { id: 'gf_a', teamA: tIds[0] || 'furia', teamB: tIds[2] || 'spirit', scoreA: 0, scoreB: 0 }
+      ]
+    }
+  };
+  db.events.unshift(newEv);
+  state.selectedEventId = newEv.id;
+  saveDB();
+  closeModal();
+  navigateTo('events');
+}
+
+function deleteEvent(evId) {
+  db.events = db.events.filter(e => e.id !== evId);
+  state.selectedEventId = db.events[0]?.id || null;
+  saveDB();
+  renderAll();
+}
+
+function editPlayoffMatch(evId, roundKey, matchId) {
+  const ev = db.events.find(e => e.id === evId);
+  const m = ev?.playoffs?.[roundKey]?.find(x => x.id === matchId);
+  if (!m) return;
+  const opts = db.teams.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+  showModal('Редактировать матч сетки Playoffs', `
+    <div class="form-row-2">
+      <div class="form-group">
+        <label>Команда A</label>
+        <select class="form-control" id="pm_a">${opts}</select>
+      </div>
+      <div class="form-group">
+        <label>Счёт A</label>
+        <input type="number" class="form-control" id="pm_sa" value="${m.scoreA}" />
+      </div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group">
+        <label>Команда B</label>
+        <select class="form-control" id="pm_b">${opts}</select>
+      </div>
+      <div class="form-group">
+        <label>Счёт B</label>
+        <input type="number" class="form-control" id="pm_sb" value="${m.scoreB}" />
+      </div>
+    </div>
+    <button class="btn btn-success" onclick="savePlayoffMatch('${evId}','${roundKey}','${matchId}')">Сохранить</button>
+  `);
+  document.getElementById('pm_a').value = m.teamA;
+  document.getElementById('pm_b').value = m.teamB;
+}
+
+function savePlayoffMatch(evId, roundKey, matchId) {
+  const ev = db.events.find(e => e.id === evId);
+  const m = ev?.playoffs?.[roundKey]?.find(x => x.id === matchId);
+  if (!m) return;
+  m.teamA = document.getElementById('pm_a').value;
+  m.teamB = document.getElementById('pm_b').value;
+  m.scoreA = Number(document.getElementById('pm_sa').value) || 0;
+  m.scoreB = Number(document.getElementById('pm_sb').value) || 0;
+  saveDB();
+  closeModal();
+  renderMain();
+}
+
+function addSwissMatchModal(evId) {
+  const opts = db.teams.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+  showModal('Добавить матч в Swiss сетку', `
+    <div class="form-group">
+      <label>Корзина (Record)</label>
+      <select class="form-control" id="sm_stage">
+        <option>0:0</option><option>1:0</option><option>0:1</option>
+        <option>2:0</option><option>1:1</option><option>0:2</option>
+        <option>2:1</option><option>1:2</option><option>2:2</option>
+      </select>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group"><label>Команда A</label><select class="form-control" id="sm_a">${opts}</select></div>
+      <div class="form-group"><label>Команда B</label><select class="form-control" id="sm_b">${opts}</select></div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group"><label>Счёт A (1 = победа)</label><input type="number" class="form-control" id="sm_sa" value="1" /></div>
+      <div class="form-group"><label>Счёт B (0 = поражение)</label><input type="number" class="form-control" id="sm_sb" value="0" /></div>
+    </div>
+    <button class="btn btn-primary" onclick="saveNewSwissMatch('${evId}')">Добавить</button>
+  `);
+}
+
+function saveNewSwissMatch(evId) {
+  const ev = db.events.find(e => e.id === evId);
+  if (!ev) return;
+  ev.swissMatches.push({
+    id: 'sw_' + Date.now(),
+    stage: document.getElementById('sm_stage').value,
+    teamA: document.getElementById('sm_a').value,
+    teamB: document.getElementById('sm_b').value,
+    scoreA: Number(document.getElementById('sm_sa').value) || 0,
+    scoreB: Number(document.getElementById('sm_sb').value) || 0
+  });
+  saveDB();
+  closeModal();
+  renderMain();
+}
+
+function editSwissMatch(evId, matchId) {
+  const ev = db.events.find(e => e.id === evId);
+  const m = ev?.swissMatches?.find(x => x.id === matchId);
+  if (!m) return;
+  m.scoreA = m.scoreA > m.scoreB ? 0 : 1;
+  m.scoreB = m.scoreA === 1 ? 0 : 1;
+  saveDB();
+  renderMain();
+}
+
+/* ==========================================================================
+   BACKUP & RESET
+   ========================================================================== */
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'hltv-clone-backup.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importBackupPrompt() {
+  showModal('Импорт JSON базы данных', `
+    <div class="form-group">
+      <label>Вставь JSON или выбери файл</label>
+      <input type="file" accept=".json" class="form-control" id="imp_file" style="margin-bottom:8px;" />
+      <textarea class="form-control" rows="6" id="imp_text" placeholder='{"teams":[...]}'></textarea>
+    </div>
+    <button class="btn btn-success" onclick="applyImport()">Загрузить данные</button>
+  `);
+  document.getElementById('imp_file').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = ev => document.getElementById('imp_text').value = ev.target.result;
+    r.readAsText(f);
+  });
+}
+
+function applyImport() {
+  try {
+    const parsed = JSON.parse(document.getElementById('imp_text').value);
+    if (!parsed.teams || !parsed.players) throw new Error('Invalid DB');
+    db = parsed;
+    saveDB();
+    closeModal();
+    renderAll();
+  } catch (e) {
+    alert('Некорректный JSON файл');
+  }
+}
+
+function resetDatabase() {
+  if (!confirm('Сбросить все данные к исходному состоянию?')) return;
+  db = structuredClone(DEFAULT_DB);
+  saveDB();
+  renderAll();
+}
+
+/* ==========================================================================
+   BOOT
+   ========================================================================== */
+function renderAll() {
+  renderTicker();
+  renderLeftSidebar();
+  renderMain();
+  renderRightSidebar();
+}
+
+renderAll();
+</script>
 </body>
 </html>
