@@ -72,12 +72,36 @@
       cursor: pointer;
       transition: transform 0.15s;
       border: 1px solid transparent;
+      position: relative;
     }
     .card:hover { transform: translateY(-4px); border-color: var(--border); }
+    .card-img-wrap { position: relative; }
     .card img { width: 100%; aspect-ratio: 2/3; object-fit: cover; background: #26262e; display: block; }
     .card-body { padding: 10px; }
     .card-meta { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; margin-bottom: 4px; }
     .card-title { font-size: 14px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    /* Status Badges */
+    .status-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.2px;
+    }
+    .card-status-pos {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    }
+    .st-ongoing { background: rgba(43, 138, 62, 0.9); color: #e6fcf5; border: 1px solid #40c057; }
+    .st-completed { background: rgba(25, 113, 194, 0.9); color: #e7f5ff; border: 1px solid #339af0; }
+    .st-dropped { background: rgba(201, 42, 42, 0.9); color: #fff5f5; border: 1px solid #fa5252; }
+    .st-paused { background: rgba(230, 119, 0, 0.9); color: #fff9db; border: 1px solid #fcc419; }
+    .st-announce { background: rgba(112, 72, 232, 0.9); color: #f3f0ff; border: 1px solid #845ef7; }
 
     .sidebar { background: var(--surface); padding: 18px; border-radius: 12px; border: 1px solid var(--border); height: fit-content; }
     .sidebar h3 { font-size: 16px; margin-bottom: 14px; }
@@ -259,7 +283,7 @@
       <input type="text" id="t-cover" placeholder="https://..." />
       <input type="file" id="t-cover-file" accept="image/*" style="margin-top:6px;" onchange="uploadSingleCover(this)" />
     </div>
-    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+    <div style="display:grid; grid-template-columns: 1fr 1fr 110px; gap: 12px;">
       <div class="form-row">
         <label>Тип</label>
         <select id="t-type">
@@ -270,7 +294,17 @@
         </select>
       </div>
       <div class="form-row">
-        <label>Год релиза</label>
+        <label>Статус</label>
+        <select id="t-status">
+          <option value="Онгоинг">Онгоинг</option>
+          <option value="Завершён">Завершён</option>
+          <option value="Брошен">Брошен</option>
+          <option value="Заморожен">Заморожен</option>
+          <option value="Анонс">Анонс</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>Год</label>
         <input type="number" id="t-year" value="2026" />
       </div>
     </div>
@@ -340,7 +374,6 @@
   const ADMIN_PASS = "K7ZfBp0DpEqqVrOS";
   let isAdmin = localStorage.getItem("manga_is_admin") === "true";
 
-  // Твои вшитые ключи (работают сразу у всех без ручного ввода)
   const DEFAULT_CONFIG = {
     binId: "6b2c418927a63f3294d6f2f4",
     apiKey: "$2a$10$l.TNDc9msypol9LcPfSm8.qDnJtjulwbAe2UMdVCuUBKQMlx5Z6um",
@@ -358,6 +391,17 @@
   let db = { titles: [] };
   let draftPages = [];
   let dragSrcIndex = null;
+
+  function getStatusClass(status) {
+    switch (status) {
+      case "Завершён": return "st-completed";
+      case "Брошен": return "st-dropped";
+      case "Заморожен": return "st-paused";
+      case "Анонс": return "st-announce";
+      case "Онгоинг":
+      default: return "st-ongoing";
+    }
+  }
 
   function toast(msg) {
     const el = document.getElementById("toast");
@@ -433,7 +477,6 @@
     return parts.join("/");
   }
 
-  // --- JSONBin Sync ---
   async function loadDatabase() {
     if (config.binId && config.apiKey) {
       try {
@@ -496,7 +539,6 @@
     }
   }
 
-  // --- Cloudinary Upload Helper ---
   async function uploadToCloudinary(file) {
     if (!config.cloudName || !config.uploadPreset) {
       return URL.createObjectURL(file);
@@ -529,7 +571,6 @@
     }
   }
 
-  // --- Views ---
   function showCatalog() {
     document.getElementById("main-header").style.display = "flex";
     const app = document.getElementById("app");
@@ -554,6 +595,17 @@
                 <option value="Ёнкома">Ёнкома</option>
               </select>
             </div>
+            <div class="filter-group">
+              <label>Статус выхода</label>
+              <select id="filter-status" onchange="renderGrid()">
+                <option value="">Все статусы</option>
+                <option value="Онгоинг">Онгоинг</option>
+                <option value="Завершён">Завершён</option>
+                <option value="Брошен">Брошен</option>
+                <option value="Заморожен">Заморожен</option>
+                <option value="Анонс">Анонс</option>
+              </select>
+            </div>
           </aside>
         </div>
       </div>
@@ -564,26 +616,37 @@
   function renderGrid() {
     const q = (document.getElementById("filter-search")?.value || "").toLowerCase();
     const type = document.getElementById("filter-type")?.value || "";
+    const statusFilter = document.getElementById("filter-status")?.value || "";
     const grid = document.getElementById("manga-grid");
-    const filtered = db.titles.filter(t =>
-      t.name.toLowerCase().includes(q) && (!type || t.type === type)
-    );
+
+    const filtered = db.titles.filter(t => {
+      const currentStatus = t.status || "Онгоинг";
+      return t.name.toLowerCase().includes(q)
+        && (!type || t.type === type)
+        && (!statusFilter || currentStatus === statusFilter);
+    });
 
     if (!filtered.length) {
-      grid.innerHTML = `<p style="color:var(--muted);">Пока нет тайтлов. Зайдите в «Режим админа» и добавьте первый!</p>`;
+      grid.innerHTML = `<p style="color:var(--muted);">Ничего не найдено. Зайдите в «Режим админа» и добавьте первый тайтл!</p>`;
       return;
     }
 
     const fallbackCover = ["https://placehold.co", "300x450", "1c1c21", "9898a6?text=No+Cover"].join("/");
-    grid.innerHTML = filtered.map(t => `
-      <div class="card" onclick="showTitle('${t.id}')">
-        <img src="${t.cover || fallbackCover}" alt="${t.name}" />
-        <div class="card-body">
-          <div class="card-meta"><span>${t.type}</span><span>Глав: ${(t.chapters || []).length}</span></div>
-          <div class="card-title">${t.name}</div>
+    grid.innerHTML = filtered.map(t => {
+      const st = t.status || "Онгоинг";
+      return `
+        <div class="card" onclick="showTitle('${t.id}')">
+          <div class="card-img-wrap">
+            <span class="status-badge card-status-pos ${getStatusClass(st)}">${st}</span>
+            <img src="${t.cover || fallbackCover}" alt="${t.name}" />
+          </div>
+          <div class="card-body">
+            <div class="card-meta"><span>${t.type}</span><span>Глав: ${(t.chapters || []).length}</span></div>
+            <div class="card-title">${t.name}</div>
+          </div>
         </div>
-      </div>
-    `).join("");
+      `;
+    }).join("");
   }
 
   function showTitle(id) {
@@ -591,6 +654,7 @@
     const t = db.titles.find(x => x.id === id);
     if (!t) return showCatalog();
 
+    const st = t.status || "Онгоинг";
     const lastRead = JSON.parse(localStorage.getItem(`progress_${t.id}`) || "null");
     const chapters = [...(t.chapters || [])].sort((a, b) => b.num - a.num);
 
@@ -615,7 +679,10 @@
             ` : ''}
           </div>
           <div>
-            <h1 style="font-size: 28px; margin-bottom: 6px;">${t.name}</h1>
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:6px;">
+              <h1 style="font-size: 28px;">${t.name}</h1>
+              <span class="status-badge ${getStatusClass(st)}">${st}</span>
+            </div>
             <div style="color:var(--muted); font-size:14px;">${t.year} • ${t.type} • Глав: ${chapters.length}</div>
             <div class="tags">
               ${(t.tags || []).map(tag => `<span class="tag">${tag}</span>`).join("")}
@@ -707,7 +774,6 @@
     imgs.forEach(img => observer.observe(img));
   }
 
-  // --- Admin: Title CRUD ---
   function openTitleModal(editId = "") {
     document.getElementById("edit-title-id").value = editId;
     if (editId) {
@@ -716,6 +782,7 @@
       document.getElementById("t-name").value = t.name;
       document.getElementById("t-cover").value = t.cover;
       document.getElementById("t-type").value = t.type;
+      document.getElementById("t-status").value = t.status || "Онгоинг";
       document.getElementById("t-year").value = t.year;
       document.getElementById("t-tags").value = (t.tags || []).join(", ");
       document.getElementById("t-desc").value = t.desc;
@@ -723,6 +790,7 @@
       document.getElementById("title-modal-heading").textContent = "Новый тайтл";
       document.getElementById("t-name").value = "";
       document.getElementById("t-cover").value = "";
+      document.getElementById("t-status").value = "Онгоинг";
       document.getElementById("t-tags").value = "";
       document.getElementById("t-desc").value = "";
     }
@@ -739,6 +807,7 @@
       name,
       cover: document.getElementById("t-cover").value.trim(),
       type: document.getElementById("t-type").value,
+      status: document.getElementById("t-status").value,
       year: document.getElementById("t-year").value,
       tags: document.getElementById("t-tags").value.split(",").map(s => s.trim()).filter(Boolean),
       desc: document.getElementById("t-desc").value.trim(),
@@ -764,7 +833,6 @@
     showCatalog();
   }
 
-  // --- Admin: Chapter + Drag & Drop + Natural Sort ---
   function openChapterModal(titleId) {
     const t = db.titles.find(x => x.id === titleId);
     document.getElementById("ch-title-id").value = titleId;
@@ -901,7 +969,6 @@
     showTitle(titleId);
   }
 
-  // Init
   updateAdminUI();
   loadDatabase();
 </script>
