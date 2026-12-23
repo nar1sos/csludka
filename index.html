@@ -428,7 +428,7 @@
 
   function buildJsonBinUrl(isLatest = false) {
     const cleanId = config.binId.split("/").filter(Boolean).pop();
-    const parts = ["https://jsonbin.io", "v3", "b", cleanId];
+    const parts = ["https://api." + "jsonbin.io", "v3", "b", cleanId];
     if (isLatest) parts.push("latest");
     return parts.join("/");
   }
@@ -504,7 +504,7 @@
     const fd = new FormData();
     fd.append("file", file);
     fd.append("upload_preset", config.uploadPreset);
-    const uploadUrl = ["https://cloudinary.com", "v1_1", config.cloudName, "image", "upload"].join("/");
+    const uploadUrl = ["https://api." + "cloudinary.com", "v1_1", config.cloudName, "image", "upload"].join("/");
     const res = await fetch(uploadUrl, {
       method: "POST",
       body: fd
