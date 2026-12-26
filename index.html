@@ -184,7 +184,7 @@
       display: inline-block; padding: 3px 8px; border-radius: 5px; font-weight: 800; font-size: 12px;
       background: rgba(22, 163, 74, 0.22); color: #4ade80;
     }
-    .rating-pill.mid { background: rgba(234, 179, 8, 0.2); color: #facc15; }
+    .rating-pill.mid { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.28); }
     .rating-pill.low { background: rgba(220, 38, 38, 0.2); color: #f87171; }
     .rating-pill.gold {
       background: linear-gradient(135deg, rgba(250, 204, 21, 0.25), rgba(217, 119, 6, 0.25));
@@ -720,14 +720,8 @@
       }
 
       for (const m of state.matches) {
-        const teamA = m.players.filter(x => x.team === "A");
-        const teamB = m.players.filter(x => x.team === "B");
-        const avgA = teamA.length ? teamA.reduce((s, x) => s + players[resolvePlayerId(x.name)].elo, 0) / teamA.length : 1000;
-        const avgB = teamB.length ? teamB.reduce((s, x) => s + players[resolvePlayerId(x.name)].elo, 0) / teamB.length : 1000;
-
         const aWon = Number(m.scoreA) > Number(m.scoreB);
-        const expA = 1 / (1 + Math.pow(10, (avgB - avgA) / 400));
-        const deltaA = Math.round(25 * ((aWon ? 1 : 0) - expA));
+        const deltaA = aWon ? 30 : -30;
         const deltaB = -deltaA;
 
         for (const p of m.players) {
