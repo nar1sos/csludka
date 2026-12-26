@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FACEIT Ladder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #090a0d;
+      --sidebar: #0e1015;
+      --panel: #13161d;
+      --panel-2: #181c25;
+      --border: #222734;
+      --border-soft: #1b1f2a;
+      --text: #f3f4f6;
+      --muted: #8b92a5;
+      --dim: #5c6375;
+      --orange: #ff5500;
+      --green: #16a34a;
+      --green-bright: #22c55e;
+      --red: #dc2626;
+      --red-bright: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    .topbar {
+      height: 58px;
+      background: var(--sidebar);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 16px; cursor: pointer; }
+    .brand-box {
+      width: 28px; height: 28px; border-radius: 6px; background: var(--orange);
+      color: #fff; display: grid; place-items: center; font-size: 15px;
+    }
+    .nav-group { display: flex; align-items: center; gap: 8px; }
+
+    .btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { border-color: #3a4156; background: #1e2330; }
+    .btn.active { border-color: var(--orange); color: #fff; }
+    .btn-orange { background: var(--orange); border-color: var(--orange); color: #fff; }
+    .btn-orange:hover { background: #ff661a; }
+    .btn-danger { background: rgba(220, 38, 38, 0.12); border-color: rgba(220, 38, 38, 0.4); color: #f87171; }
+    .btn-danger:hover { background: var(--red); color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    .wrap { max-width: 1280px; margin: 24px auto; padding: 0 24px; }
+
+    .lb-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px; }
+    .lb-title { font-size: 20px; font-weight: 800; }
+
+    .lb-table-card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    thead tr { background: #101319; border-bottom: 1px solid var(--border); }
+    th { padding: 13px 18px; text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); }
+    th.right, td.right { text-align: right; }
+    th.center, td.center { text-align: center; }
+    td { padding: 14px 18px; border-bottom: 1px solid var(--border-soft); font-size: 14px; vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
+
+    .lb-player { display: inline-flex; align-items: center; gap: 14px; cursor: pointer; }
+    .lb-avatar {
+      width: 44px; height: 50px; border-radius: 8px; object-fit: cover;
+      background: #1d222e; border: 1px solid var(--border);
+      display: grid; place-items: center; font-weight: 800; overflow: hidden; flex-shrink: 0;
+    }
+    .lb-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .lb-name { font-weight: 700; }
+    .lb-player:hover .lb-name { color: var(--orange); }
+    .country-tag {
+      display: inline-block; padding: 2px 7px; border-radius: 4px;
+      background: var(--panel-2); border: 1px solid var(--border); font-size: 11px; font-weight: 700; color: var(--muted);
+    }
+    .elo-bold { font-weight: 800; font-variant-numeric: tabular-nums; }
+
+    .skill-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px;
+      border-radius: 999px; background: #0d0f14; border: 1px solid var(--border); font-size: 12px; font-weight: 800;
+    }
+    .skill-ring {
+      width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+      font-size: 11px; font-weight: 900; position: relative; background: #12151d;
+    }
+    .skill-ring::before {
+      content: ""; position: absolute; inset: 0; border-radius: 50%; padding: 2.5px;
+      background: conic-gradient(var(--ring-color, #9ca3af) calc(var(--pct, 50) * 1%), #252a38 0);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor; mask-composite: exclude;
+    }
+
+    .profile-layout { display: grid; grid-template-columns: 270px 1fr; gap: 24px; align-items: start; }
+    @media (max-width: 900px) { .profile-layout { grid-template-columns: 1fr; } }
+
+    .profile-sidebar { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .profile-avatar-box {
+      width: 100%; aspect-ratio: 1 / 1.08; border-radius: 12px; overflow: hidden;
+      background: #1a1f2b; border: 1px solid var(--border); display: grid; place-items: center;
+      font-size: 42px; font-weight: 900; margin-bottom: 14px;
+    }
+    .profile-avatar-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .profile-nick { font-size: 20px; font-weight: 800; margin-bottom: 10px; }
+    .profile-meta-line { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+
+    .subtabs { display: flex; gap: 24px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+    .subtab {
+      background: none; border: none; color: var(--muted); font-size: 14px; font-weight: 700;
+      padding: 10px 2px; cursor: pointer; position: relative;
+    }
+    .subtab.active { color: #fff; }
+    .subtab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--orange); }
+
+    .season-banner {
+      background: linear-gradient(115deg, rgba(153, 27, 27, 0.35), rgba(19, 22, 29, 0.95) 55%);
+      border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 12px; padding: 18px 22px; margin-bottom: 20px;
+    }
+    .season-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .season-elo-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+    .season-elo-left { display: flex; align-items: center; gap: 14px; }
+    .season-elo-num { font-size: 28px; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+    .recent-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .recent-head, .elo-delta-line { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+    .wdl-pills { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; }
+    .wdl-box { padding: 2px 7px; border-radius: 4px; font-size: 11px; }
+    .wdl-w { background: rgba(22, 163, 74, 0.2); color: #4ade80; }
+    .wdl-l { background: rgba(220, 38, 38, 0.2); color: #f87171; }
+
+    .chart-box {
+      width: 100%; height: 150px; background: #0f1218; border: 1px solid var(--border-soft);
+      border-radius: 8px; margin: 12px 0 18px; overflow: hidden;
+    }
+    .chart-box svg { width: 100%; height: 100%; display: block; }
+
+    .stat-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    @media (max-width: 700px) { .stat-tiles { grid-template-columns: 1fr; } }
+    .stat-tile { background: #101319; border: 1px solid var(--border); border-radius: 9px; padding: 14px 16px; }
+    .stat-tile-val { font-size: 20px; font-weight: 800; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+    .stat-tile-lbl { font-size: 12px; color: var(--muted); }
+
+    .history-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; }
+    .h-row {
+      display: grid; grid-template-columns: 115px 135px 165px 80px 115px 80px 80px 100px;
+      align-items: center; padding: 13px 16px; border-bottom: 1px solid var(--border-soft); font-size: 13px; min-width: 790px;
+    }
+    .h-row:last-child { border-bottom: none; }
+    .h-head { background: #101319; color: var(--muted); font-size: 12px; font-weight: 600; padding: 11px 16px; }
+    .res-badge {
+      display: inline-grid; place-items: center; width: 20px; height: 20px;
+      border-radius: 4px; font-size: 11px; font-weight: 800; margin-right: 6px;
+    }
+    .res-w { background: var(--green); color: #fff; }
+    .res-l { background: var(--red); color: #fff; }
+    .rating-pill {
+      display: inline-block; padding: 3px 8px; border-radius: 5px; font-weight: 800; font-size: 12px;
+      background: rgba(22, 163, 74, 0.22); color: #4ade80;
+    }
+    .rating-pill.mid { background: rgba(234, 179, 8, 0.2); color: #facc15; }
+    .rating-pill.low { background: rgba(220, 38, 38, 0.2); color: #f87171; }
+
+    .admin-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 760px) { .grid-4 { grid-template-columns: 1fr 1fr; } }
+
+    input, select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 10px; border-radius: 7px; font-size: 13px; width: 100%;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--orange); }
+    label.lbl { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+
+    .slot-row {
+      display: grid; grid-template-columns: 2.3fr 0.7fr 0.7fr 0.7fr 0.9fr auto;
+      gap: 6px; margin-bottom: 7px; align-items: center;
+    }
+    .item-strip {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; background: #101319; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; gap: 10px;
+    }
+    .demo-drop {
+      border: 1px dashed #3a4156; background: #0f1218; border-radius: 10px;
+      padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .empty-msg { padding: 40px 20px; text-align: center; color: var(--muted); font-size: 13px; }
+    .hidden { display: none !important; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: var(--panel-2);
+      border: 1px solid var(--orange); color: #fff; padding: 11px 16px; border-radius: 8px;
+      font-size: 13px; font-weight: 600; opacity: 0; transition: 0.2s; pointer-events: none; z-index: 100;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" id="brandHome">
+      <div class="brand-box">F</div>
+      <span>FACEIT LADDER</span>
+    </div>
+    <div class="nav-group">
+      <button id="navLeaderboard" class="btn active">Лидерборд</button>
+      <button id="navAdmin" class="btn">Админка</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="sectionLeaderboard">
+      <div class="lb-header">
+        <h1 class="lb-title">Рейтинг игроков</h1>
+        <button id="btnLbAddPlayer" class="btn btn-orange hidden">+ Добавить игрока в лидерборд</button>
+      </div>
+
+      <div class="lb-table-card">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:70px;">Ранг</th>
+              <th>Игрок</th>
+              <th class="center" style="width:120px;">Страна</th>
+              <th class="center" style="width:160px;">Уровень скилла</th>
+              <th class="right" style="width:120px;">Elo</th>
+              <th id="thLbDel" class="right hidden" style="width:60px;"></th>
+            </tr>
+          </thead>
+          <tbody id="lbBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="sectionProfile" class="hidden">
+      <div style="margin-bottom:14px;">
+        <button id="btnBackToLb" class="btn btn-sm">← Назад к лидерборду</button>
+      </div>
+
+      <div class="profile-layout">
+        <aside class="profile-sidebar">
+          <div class="profile-avatar-box" id="pAvatarBox"></div>
+          <div class="profile-nick" id="pNick">Ник</div>
+          <div class="profile-meta-line" id="pSince"></div>
+          <div class="profile-meta-line" id="pBio"></div>
+          <div class="profile-meta-line" id="pCountry"></div>
+        </aside>
+
+        <div class="profile-main">
+          <div class="subtabs">
+            <button class="subtab active" id="subtabOverview">Итоги</button>
+            <button class="subtab" id="subtabHistory">История матчей</button>
+          </div>
+
+          <div id="tabOverviewContent">
+            <div class="season-banner">
+              <div class="season-top">
+                <div>
+                  <div style="font-weight:800; font-size:16px;">Текущий сезон</div>
+                  <div style="font-size:12px; color:var(--muted);">Кастомные матчи</div>
+                </div>
+                <div id="pSeasonBadge" style="font-size:12px; font-weight:700; color:#fca5a5;"></div>
+              </div>
+              <div class="season-elo-row">
+                <div class="season-elo-left">
+                  <div id="pSeasonRing"></div>
+                  <div class="season-elo-num" id="pSeasonElo">1 000</div>
+                </div>
+                <div id="pSeasonSummary" style="font-size:13px; color:#e5e7eb; font-weight:600;"></div>
+              </div>
+            </div>
+
+            <div class="recent-card">
+              <div class="recent-head">
+                <strong style="font-size:15px;">Недавние результаты</strong>
+                <span id="pRecentMeta" style="font-size:12px; color:var(--muted);"></span>
+              </div>
+              <div class="elo-delta-line">
+                <span id="pEloDeltaText" style="font-weight:700;">Изменение Elo +0</span>
+                <div class="wdl-pills" id="pWdlPills"></div>
+              </div>
+              <div class="chart-box" id="pEloChart"></div>
+              <div class="stat-tiles" id="pStatTiles"></div>
+            </div>
+          </div>
+
+          <div id="tabHistoryContent" class="hidden">
+            <div class="history-wrap">
+              <div class="h-row h-head">
+                <span>Дата</span>
+                <span>Результат</span>
+                <span>Уровень / Elo</span>
+                <span>Рейтинг</span>
+                <span>У / С / А</span>
+                <span>У/С</span>
+                <span>ADR</span>
+                <span>Карта</span>
+              </div>
+              <div id="pHistoryRows"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="sectionAdmin" class="hidden">
+      <div id="adminAuthBox" class="admin-card" style="max-width:400px; margin:40px auto;">
+        <h2 style="font-size:18px; margin-bottom:6px;">Вход в админку</h2>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:14px;">Пароль проверяется через <code>/api/state</code></p>
+        <input type="password" id="adminPassInput" placeholder="Пароль" style="margin-bottom:12px;" />
+        <button id="btnAdminAuth" class="btn btn-orange" style="width:100%;">Войти</button>
+      </div>
+
+      <div id="adminWorkBox" class="hidden">
+        <div class="lb-header">
+          <h1 class="lb-title">Админка</h1>
+          <div style="display:flex; gap:10px;">
+            <button id="btnOpenMatchComposer" class="btn btn-orange">Добавить матч</button>
+            <button id="btnSaveAllNow" class="btn">Сохранить для всех</button>
+            <button id="btnAdminExit" class="btn">Выйти</button>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <h3 style="font-size:15px; margin-bottom:14px;">Создать профиль игрока</h3>
+          <div class="grid-4">
+            <div>
+              <label class="lbl">Ник (например NaR1)</label>
+              <input type="text" id="newPlNick" placeholder="NaR1" />
+            </div>
+            <div>
+              <label class="lbl">Стартовый ELO</label>
+              <input type="number" id="newPlElo" value="1000" min="100" max="9999" />
+            </div>
+            <div>
+              <label class="lbl">Страна / Тег</label>
+              <input type="text" id="newPlCountry" placeholder="RU" maxlength="6" />
+            </div>
+            <div>
+              <label class="lbl">URL аватарки</label>
+              <input type="text" id="newPlAvatar" placeholder="https://..." />
+            </div>
+          </div>
+          <div style="margin-top:12px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; cursor:pointer;">
+              <input type="checkbox" id="newPlInLb" checked style="width:auto;" />
+              Добавить в лидерборд
+            </label>
+            <button id="btnCreatePlayer" class="btn btn-orange btn-sm">Создать профиль</button>
+          </div>
+        </div>
+
+        <div id="matchComposerCard" class="admin-card hidden">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3 style="font-size:15px;">Добавить матч (загрузка демки / JSON / CSV)</h3>
+            <button id="btnCloseComposer" class="btn btn-sm">Скрыть</button>
+          </div>
+
+          <div class="demo-drop">
+            <div>
+              <div style="font-size:13px; font-weight:700;">Загрузить файл демки (.dem) или отчёт (.json / .csv)</div>
+              <div id="demoFileStatus" style="font-size:12px; color:var(--muted);">
+                Для .dem подставится карта из имени файла; для .json / .csv сразу заполнятся команды и стата.
+              </div>
+            </div>
+            <input type="file" id="demoFileInput" accept=".dem,.json,.csv" style="max-width:280px;" />
+          </div>
+
+          <div class="grid-2" style="margin-bottom:16px;">
+            <div class="grid-4" style="grid-template-columns: 1.4fr 1fr 1fr;">
+              <div>
+                <label class="lbl">Карта</label>
+                <select id="mMap">
+                  <option>Mirage</option>
+                  <option>Inferno</option>
+                  <option>Ancient</option>
+                  <option>Nuke</option>
+                  <option>Anubis</option>
+                  <option>Dust2</option>
+                  <option>Cache</option>
+                </select>
+              </div>
+              <div>
+                <label class="lbl">Счёт A</label>
+                <input type="number" id="mScoreA" value="13" min="0" />
+              </div>
+              <div>
+                <label class="lbl">Счёт B</label>
+                <input type="number" id="mScoreB" value="0" min="0" />
+              </div>
+            </div>
+            <div>
+              <label class="lbl">Дата / подпись</label>
+              <input type="text" id="mDate" placeholder="Например: сб 26 дек. 15:20" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <strong style="font-size:13px;">Team A <span style="color:var(--muted); font-weight:500;">(Ник / K / D / A / ADR)</span></strong>
+                <button type="button" id="btnAddSlotA" class="btn btn-sm">+ Игрок</button>
+              </div>
+              <div id="slotsA"></div>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <strong style="font-size:13px;">Team B <span style="color:var(--muted); font-weight:500;">(Ник / K / D / A / ADR)</span></strong>
+                <button type="button" id="btnAddSlotB" class="btn btn-sm">+ Игрок</button>
+              </div>
+              <div id="slotsB"></div>
+            </div>
+          </div>
+
+          <div style="margin-top:16px; display:flex; justify-content:flex-end;">
+            <button id="btnAddMatch" class="btn btn-orange">Сохранить матч и привязать к профилям</button>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <h3 style="font-size:15px; margin-bottom:12px;">Матчи</h3>
+          <div id="adminMatchesBox"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <datalist id="knownNicks"></datalist>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const BACKUP_KEY = "faceit_ladder_v4_backup";
+
+    let state = {
+      profiles: {},
+      leaderboardIds: [],
+      matches: []
+    };
+
+    let isAdmin = false;
+    let adminPassword = "";
+    let activeProfileId = null;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    // Единый ключ без учёта регистра: NaR1 и nar1 попадают в один профиль
+    function nickKey(name) {
+      return "u_" + name.trim().toLowerCase().replace(/[^a-zа-яё0-9]+/gi, "_");
+    }
+
+    function formatElo(num) {
+      return Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    }
+
+    function getSkillInfo(elo) {
+      const tiers = [
+        { lvl: 1,  max: 500,   min: 0,    color: "#9ca3af" },
+        { lvl: 2,  max: 750,   min: 501,  color: "#22c55e" },
+        { lvl: 3,  max: 900,   min: 751,  color: "#22c55e" },
+        { lvl: 4,  max: 1050,  min: 901,  color: "#eab308" },
+        { lvl: 5,  max: 1200,  min: 1051, color: "#eab308" },
+        { lvl: 6,  max: 1350,  min: 1201, color: "#eab308" },
+        { lvl: 7,  max: 1530,  min: 1351, color: "#eab308" },
+        { lvl: 8,  max: 1750,  min: 1531, color: "#ff5500" },
+        { lvl: 9,  max: 2000,  min: 1751, color: "#ff5500" },
+        { lvl: 10, max: 99999, min: 2001, color: "#ef4444" }
+      ];
+      const tier = tiers.find(t => elo <= t.max) || tiers[tiers.length - 1];
+      const pct = tier.lvl === 10 ? 100 : Math.max(12, Math.min(100, Math.round(((elo - tier.min) / Math.max(1, tier.max - tier.min)) * 100)));
+      return { level: tier.lvl, color: tier.color, pct };
+    }
+
+    function renderSkillPill(elo, showNumber = true) {
+      const info = getSkillInfo(elo);
+      return `
+        <span class="skill-pill">
+          <span class="skill-ring" style="--ring-color:${info.color}; --pct:${info.pct};">${info.level}</span>
+          ${showNumber ? `<span>${info.level}</span>` : ""}
+        </span>
+      `;
+    }
+
+    async function loadFromCloud() {
+      try {
+        const res = await fetch("/api/state", { cache: "no-store" });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (data && typeof data === "object") {
+          state = {
+            profiles: data.profiles || {},
+            leaderboardIds: Array.isArray(data.leaderboardIds) ? data.leaderboardIds : [],
+            matches: Array.isArray(data.matches) ? data.matches : []
+          };
+          localStorage.setItem(BACKUP_KEY, JSON.stringify(state));
+        }
+      } catch {
+        const raw = localStorage.getItem(BACKUP_KEY);
+        if (raw) {
+          try {
+            const p = JSON.parse(raw);
+            state = {
+              profiles: p.profiles || {},
+              leaderboardIds: Array.isArray(p.leaderboardIds) ? p.leaderboardIds : [],
+              matches: Array.isArray(p.matches) ? p.matches : []
+            };
+          } catch {}
+        }
+      }
+      renderAll();
+    }
+
+    async function saveToCloud() {
+      localStorage.setItem(BACKUP_KEY, JSON.stringify(state));
+      if (!isAdmin || !adminPassword) return;
+      try {
+        const res = await fetch("/api/state", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: adminPassword, state })
+        });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error || "Ошибка сохранения");
+        showToast("Сохранено в JSONBin для всех");
+      } catch {
+        showToast("Ошибка запроса к /api/state");
+      }
+    }
+
+    function resolvePlayerId(name) {
+      const target = nickKey(name);
+      for (const [id, prof] of Object.entries(state.profiles || {})) {
+        if (id === target || nickKey(prof.name) === target) return id;
+      }
+      return target;
+    }
+
+    function computePlayers() {
+      const players = {};
+      for (const [id, prof] of Object.entries(state.profiles || {})) {
+        players[id] = {
+          id,
+          name: prof.name,
+          elo: Number(prof.baseElo) || 1000,
+          country: prof.country || "",
+          avatar: prof.avatar || "",
+          createdAt: prof.createdAt || "",
+          kills: 0, deaths: 0, assists: 0, adrSum: 0, matchesCount: 0, wins: 0,
+          history: []
+        };
+      }
+
+      for (const m of state.matches) {
+        for (const p of m.players) {
+          const pid = resolvePlayerId(p.name);
+          if (!players[pid]) {
+            players[pid] = {
+              id: pid, name: p.name, elo: 1000, country: "", avatar: "", createdAt: "",
+              kills: 0, deaths: 0, assists: 0, adrSum: 0, matchesCount: 0, wins: 0,
+              history: []
+            };
+          }
+          // Сохраняем каноничный ник из профиля (например NaR1), если он уже создан
+          if (!state.profiles[pid]) players[pid].name = p.name;
+        }
+      }
+
+      for (const m of state.matches) {
+        const teamA = m.players.filter(x => x.team === "A");
+        const teamB = m.players.filter(x => x.team === "B");
+        const avgA = teamA.length ? teamA.reduce((s, x) => s + players[resolvePlayerId(x.name)].elo, 0) / teamA.length : 1000;
+        const avgB = teamB.length ? teamB.reduce((s, x) => s + players[resolvePlayerId(x.name)].elo, 0) / teamB.length : 1000;
+
+        const aWon = Number(m.scoreA) > Number(m.scoreB);
+        const expA = 1 / (1 + Math.pow(10, (avgB - avgA) / 400));
+        const deltaA = Math.round(25 * ((aWon ? 1 : 0) - expA));
+        const deltaB = -deltaA;
+
+        for (const p of m.players) {
+          const pid = resolvePlayerId(p.name);
+          const pl = players[pid];
+          const won = (p.team === "A" && aWon) || (p.team === "B" && !aWon);
+          const eloDelta = p.team === "A" ? deltaA : deltaB;
+          const k = Number(p.kills) || 0;
+          const d = Number(p.deaths) || 0;
+          const a = Number(p.assists) || 0;
+          const adr = Number(p.adr) || 0;
+
+          pl.elo = Math.max(100, pl.elo + eloDelta);
+          pl.kills += k; pl.deaths += d; pl.assists += a; pl.adrSum += adr;
+          pl.matchesCount += 1;
+          if (won) pl.wins += 1;
+
+          const kdMatch = d > 0 ? (k / d).toFixed(2) : k.toFixed(2);
+          const rating = Math.max(0.2, ((k / Math.max(1, d)) * 0.75 + (adr / 110) * 0.45)).toFixed(2);
+
+          pl.history.push({
+            id: m.id, date: m.dateLabel || "Матч", map: m.map, score: `${m.scoreA} : ${m.scoreB}`,
+            won, eloAfter: pl.elo, eloDelta, k, d, a, kdMatch, adr, rating
+          });
+        }
+      }
+
+      for (const pl of Object.values(players)) {
+        pl.kd = pl.deaths > 0 ? (pl.kills / pl.deaths).toFixed(2) : pl.kills.toFixed(2);
+        pl.avg = pl.matchesCount > 0 ? (pl.kills / pl.matchesCount).toFixed(1) : "0.0";
+        pl.adr = pl.matchesCount > 0 ? (pl.adrSum / pl.matchesCount).toFixed(1) : "0.0";
+        pl.wr = pl.matchesCount > 0 ? Math.round((pl.wins / pl.matchesCount) * 100) : 0;
+      }
+      return players;
+    }
+
+    function avatarHtml(pl, cls = "lb-avatar") {
+      if (pl.avatar) return `<div class="${cls}"><img src="${esc(pl.avatar)}" alt="${esc(pl.name)}" /></div>`;
+      return `<div class="${cls}">${esc(pl.name.slice(0, 2).toUpperCase())}</div>`;
+    }
+
+    function renderAll() {
+      const players = computePlayers();
+      document.getElementById("knownNicks").innerHTML = Object.values(players)
+        .map(p => `<option value="${esc(p.name)}"></option>`).join("");
+
+      document.getElementById("btnLbAddPlayer").classList.toggle("hidden", !isAdmin);
+      document.getElementById("thLbDel").classList.toggle("hidden", !isAdmin);
+
+      renderLeaderboard(players);
+      renderAdminMatches();
+      if (activeProfileId && players[activeProfileId]) renderProfileView(players[activeProfileId]);
+    }
+
+    function renderLeaderboard(players) {
+      const tbody = document.getElementById("lbBody");
+      const rows = state.leaderboardIds.map(id => players[id]).filter(Boolean).sort((a, b) => b.elo - a.elo);
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-msg">Лидерборд пуст.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map((p, idx) => `
+        <tr>
+          <td><strong>${idx + 1}</strong></td>
+          <td>
+            <div class="lb-player" onclick="openPlayerProfile('${p.id}')">
+              ${avatarHtml(p, "lb-avatar")}
+              <span class="lb-name">${esc(p.name)}</span>
+            </div>
+          </td>
+          <td class="center">${p.country ? `<span class="country-tag">${esc(p.country.toUpperCase())}</span>` : `<span style="color:var(--dim);">—</span>`}</td>
+          <td class="center">${renderSkillPill(p.elo, true)}</td>
+          <td class="right"><span class="elo-bold">${formatElo(p.elo)}</span></td>
+          <td class="right ${isAdmin ? "" : "hidden"}"><button class="btn btn-sm" onclick="removeFromLb('${p.id}')">✕</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function openPlayerProfile(id) {
+      activeProfileId = id;
+      const p = computePlayers()[id];
+      if (!p) return;
+      renderProfileView(p);
+      showSection("profile");
+    }
+
+    function renderProfileView(p) {
+      const box = document.getElementById("pAvatarBox");
+      box.innerHTML = p.avatar ? `<img src="${esc(p.avatar)}" alt="${esc(p.name)}" />` : esc(p.name.slice(0, 2).toUpperCase());
+
+      document.getElementById("pNick").textContent = p.name;
+      document.getElementById("pSince").textContent = p.createdAt ? `Участник с ${p.createdAt}` : "";
+      document.getElementById("pBio").textContent = `Матчей сыграно: ${p.matchesCount}`;
+      document.getElementById("pCountry").textContent = p.country ? `Регион: ${p.country.toUpperCase()}` : "";
+
+      document.getElementById("pSeasonRing").innerHTML = renderSkillPill(p.elo, true);
+      document.getElementById("pSeasonElo").textContent = formatElo(p.elo);
+      document.getElementById("pSeasonBadge").textContent = `${p.matchesCount} Матчей • ${p.wr}% Побед`;
+      document.getElementById("pSeasonSummary").textContent = `${p.wins}W — ${p.matchesCount - p.wins}L`;
+
+      const recent = p.history.slice(-20);
+      const totalDelta = recent.reduce((s, x) => s + x.eloDelta, 0);
+      const winsRecent = recent.filter(x => x.won).length;
+      document.getElementById("pRecentMeta").textContent = `Последние матчи (${recent.length})`;
+      document.getElementById("pEloDeltaText").innerHTML =
+        `Изменение Elo <span style="color:${totalDelta >= 0 ? "var(--green-bright)" : "var(--red-bright)"};">${totalDelta >= 0 ? "+" : ""}${totalDelta}</span>`;
+      document.getElementById("pWdlPills").innerHTML = `<span class="wdl-box wdl-w">W ${winsRecent}</span><span class="wdl-box wdl-l">L ${recent.length - winsRecent}</span>`;
+
+      const pts = recent.length ? recent.map(x => x.eloAfter) : [p.elo];
+      const minE = Math.min(...pts) - 20, maxE = Math.max(...pts) + 20, spanE = Math.max(1, maxE - minE);
+      const w = 860, h = 150, padX = 12, padY = 18;
+      const coords = pts.map((val, i) => [
+        pts.length === 1 ? w / 2 : padX + (i / (pts.length - 1)) * (w - padX * 2),
+        h - padY - ((val - minE) / spanE) * (h - padY * 2)
+      ]);
+      const linePath = coords.map((c, i) => `${i === 0 ? "M" : "L"}${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(" ");
+      const areaPath = `${linePath} L${coords[coords.length - 1][0].toFixed(1)},${h} L${coords[0][0].toFixed(1)},${h} Z`;
+      document.getElementById("pEloChart").innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+          <defs><linearGradient id="eloGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff5500" stop-opacity="0.35"/><stop offset="100%" stop-color="#ff5500" stop-opacity="0"/></linearGradient></defs>
+          <path d="${areaPath}" fill="url(#eloGrad)"/>
+          <path d="${linePath}" fill="none" stroke="#ff5500" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      `;
+
+      const avgK = p.matchesCount ? (p.kills / p.matchesCount).toFixed(0) : 0;
+      const avgD = p.matchesCount ? (p.deaths / p.matchesCount).toFixed(0) : 0;
+      const avgA = p.matchesCount ? (p.assists / p.matchesCount).toFixed(0) : 0;
+      document.getElementById("pStatTiles").innerHTML = `
+        <div class="stat-tile"><div class="stat-tile-val">${avgK}/${avgD}/${avgA}</div><div class="stat-tile-lbl">У/С/А</div></div>
+        <div class="stat-tile"><div class="stat-tile-val">${p.kd}</div><div class="stat-tile-lbl">K/D</div></div>
+        <div class="stat-tile"><div class="stat-tile-val">${p.avg}</div><div class="stat-tile-lbl">AVG убийств</div></div>
+        <div class="stat-tile"><div class="stat-tile-val">${p.adr}</div><div class="stat-tile-lbl">ADR</div></div>
+        <div class="stat-tile"><div class="stat-tile-val">${p.wr}%</div><div class="stat-tile-lbl">Процент побед</div></div>
+        <div class="stat-tile"><div class="stat-tile-val">${p.matchesCount}</div><div class="stat-tile-lbl">Матчи</div></div>
+      `;
+
+      const histRows = [...p.history].reverse();
+      document.getElementById("pHistoryRows").innerHTML = histRows.length
+        ? histRows.map(h => {
+            const deltaStr = h.eloDelta >= 0 ? `+${h.eloDelta}` : `${h.eloDelta}`;
+            const deltaColor = h.eloDelta >= 0 ? "var(--green-bright)" : "var(--red-bright)";
+            const rCls = Number(h.rating) >= 1.15 ? "" : Number(h.rating) >= 0.9 ? "mid" : "low";
+            return `
+              <div class="h-row">
+                <span style="color:var(--muted); font-size:12px;">${esc(h.date)}</span>
+                <span><span class="res-badge ${h.won ? "res-w" : "res-l"}">${h.won ? "В" : "П"}</span><strong style="color:${h.won ? "var(--green-bright)" : "var(--red-bright)"};">${esc(h.score)}</strong></span>
+                <span style="display:inline-flex; align-items:center; gap:6px; font-weight:700; font-size:12px;">${renderSkillPill(h.eloAfter, false)}<span>${formatElo(h.eloAfter)}</span><span style="color:${deltaColor};">${deltaStr}</span></span>
+                <span><span class="rating-pill ${rCls}">${h.rating}</span></span>
+                <span>${h.k} / ${h.d} / ${h.a}</span>
+                <span style="color:var(--muted);">${h.kdMatch}</span>
+                <span style="font-weight:700;">${h.adr}</span>
+                <span style="font-weight:700;">${esc(h.map)}</span>
+              </div>
+            `;
+          }).join("")
+        : `<div class="empty-msg">Матчей пока нет.</div>`;
+    }
+
+    function addSlot(containerId, team, vals = {}) {
+      const row = document.createElement("div");
+      row.className = "slot-row";
+      row.dataset.team = team;
+      row.innerHTML = `
+        <input type="text" list="knownNicks" class="s-name" placeholder="Ник" value="${esc(vals.name || "")}" />
+        <input type="number" class="s-k" min="0" value="${Number(vals.kills) || 0}" />
+        <input type="number" class="s-d" min="0" value="${Number(vals.deaths) || 0}" />
+        <input type="number" class="s-a" min="0" value="${Number(vals.assists) || 0}" />
+        <input type="number" class="s-adr" min="0" step="0.1" value="${Number(vals.adr) || 0}" />
+        <button type="button" class="btn btn-sm" onclick="this.parentElement.remove()">✕</button>
+      `;
+      document.getElementById(containerId).appendChild(row);
+    }
+
+    function resetSlots() {
+      document.getElementById("slotsA").innerHTML = "";
+      document.getElementById("slotsB").innerHTML = "";
+      for (let i = 0; i < 5; i++) { addSlot("slotsA", "A"); addSlot("slotsB", "B"); }
+    }
+
+    function detectMapFromFilename(filename) {
+      const maps = ["Mirage", "Inferno", "Ancient", "Nuke", "Anubis", "Dust2", "Cache"];
+      const low = filename.toLowerCase();
+      return maps.find(m => low.includes(m.toLowerCase())) || null;
+    }
+
+    document.getElementById("demoFileInput").onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      const detectedMap = detectMapFromFilename(file.name);
+      if (detectedMap) document.getElementById("mMap").value = detectedMap;
+
+      if (file.name.toLowerCase().endsWith(".json")) {
+        try {
+          const parsed = JSON.parse(await file.text());
+          if (parsed.map) document.getElementById("mMap").value = parsed.map;
+          if (parsed.scoreA != null) document.getElementById("mScoreA").value = parsed.scoreA;
+          if (parsed.scoreB != null) document.getElementById("mScoreB").value = parsed.scoreB;
+          if (Array.isArray(parsed.players)) {
+            document.getElementById("slotsA").innerHTML = "";
+            document.getElementById("slotsB").innerHTML = "";
+            parsed.players.filter(p => p.team === "A").forEach(p => addSlot("slotsA", "A", p));
+            parsed.players.filter(p => p.team === "B").forEach(p => addSlot("slotsB", "B", p));
+          }
+          document.getElementById("demoFileStatus").textContent = `Загружен JSON-отчёт: ${file.name}`;
+          showToast("Стата из JSON подставлена");
+        } catch {
+          showToast("Некорректный JSON-файл");
+        }
+        return;
+      }
+
+      if (file.name.toLowerCase().endsWith(".csv")) {
+        const lines = (await file.text()).split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        document.getElementById("slotsA").innerHTML = "";
+        document.getElementById("slotsB").innerHTML = "";
+        for (const line of lines) {
+          const [teamRaw, name, k, d, a, adr] = line.split(/[;,]/).map(s => s.trim());
+          if (!name) continue;
+          const team = teamRaw?.toUpperCase() === "B" ? "B" : "A";
+          addSlot(team === "A" ? "slotsA" : "slotsB", team, { name, kills: k, deaths: d, assists: a, adr });
+        }
+        document.getElementById("demoFileStatus").textContent = `Загружен CSV-отчёт: ${file.name}`;
+        showToast("Стата из CSV подставлена");
+        return;
+      }
+
+      document.getElementById("demoFileStatus").textContent =
+        `Демка ${file.name} (${(file.size / 1048576).toFixed(1)} МБ) выбрана — проверь счёт и игроков ниже`;
+      showToast("Демка выбрана");
+    };
+
+    document.getElementById("btnCreatePlayer").onclick = async () => {
+      const nick = document.getElementById("newPlNick").value.trim();
+      if (!nick) return showToast("Введи ник");
+      const id = nickKey(nick);
+      const baseElo = Number(document.getElementById("newPlElo").value) || 1000;
+      const country = document.getElementById("newPlCountry").value.trim();
+      const avatar = document.getElementById("newPlAvatar").value.trim();
+      const inLb = document.getElementById("newPlInLb").checked;
+      const createdAt = state.profiles[id]?.createdAt ||
+        new Date().toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" });
+
+      state.profiles[id] = { id, name: nick, baseElo, country, avatar, createdAt };
+      if (inLb && !state.leaderboardIds.includes(id)) state.leaderboardIds.push(id);
+
+      document.getElementById("newPlNick").value = "";
+      document.getElementById("newPlAvatar").value = "";
+      renderAll();
+      await saveToCloud();
+    };
+
+    document.getElementById("btnLbAddPlayer").onclick = async () => {
+      const players = computePlayers();
+      const candidates = Object.values(players).filter(p => !state.leaderboardIds.includes(p.id));
+      if (!candidates.length) return showToast("Все игроки уже в лидерборде");
+      const nick = prompt("Введи ник игрока:\n" + candidates.map(c => "• " + c.name).join("\n"));
+      if (!nick) return;
+      const found = candidates.find(c => c.name.toLowerCase() === nick.trim().toLowerCase());
+      if (!found) return showToast("Игрок не найден");
+      state.leaderboardIds.push(found.id);
+      renderAll();
+      await saveToCloud();
+    };
+
+    async function removeFromLb(id) {
+      state.leaderboardIds = state.leaderboardIds.filter(x => x !== id);
+      renderAll();
+      await saveToCloud();
+    }
+
+    document.getElementById("btnAddSlotA").onclick = () => addSlot("slotsA", "A");
+    document.getElementById("btnAddSlotB").onclick = () => addSlot("slotsB", "B");
+    document.getElementById("btnOpenMatchComposer").onclick = () => document.getElementById("matchComposerCard").classList.remove("hidden");
+    document.getElementById("btnCloseComposer").onclick = () => document.getElementById("matchComposerCard").classList.add("hidden");
+
+    document.getElementById("btnAddMatch").onclick = async () => {
+      const map = document.getElementById("mMap").value;
+      const scoreA = Number(document.getElementById("mScoreA").value) || 0;
+      const scoreB = Number(document.getElementById("mScoreB").value) || 0;
+      const dateLabel = document.getElementById("mDate").value.trim() ||
+        new Date().toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+      const players = [];
+      for (const row of document.querySelectorAll(".slot-row")) {
+        const name = row.querySelector(".s-name").value.trim();
+        if (!name) continue;
+        players.push({
+          id: resolvePlayerId(name),
+          name,
+          team: row.dataset.team,
+          kills: Number(row.querySelector(".s-k").value) || 0,
+          deaths: Number(row.querySelector(".s-d").value) || 0,
+          assists: Number(row.querySelector(".s-a").value) || 0,
+          adr: Number(row.querySelector(".s-adr").value) || 0
+        });
+      }
+
+      if (!players.length) return showToast("Добавь хотя бы одного игрока");
+
+      state.matches.push({ id: "m_" + Date.now(), map, scoreA, scoreB, dateLabel, players });
+      document.getElementById("mDate").value = "";
+      document.getElementById("demoFileInput").value = "";
+      resetSlots();
+      renderAll();
+      await saveToCloud();
+    };
+
+    function renderAdminMatches() {
+      const box = document.getElementById("adminMatchesBox");
+      if (!state.matches.length) {
+        box.innerHTML = `<div class="empty-msg">Матчей нет.</div>`;
+        return;
+      }
+      box.innerHTML = [...state.matches].reverse().map(m => `
+        <div class="item-strip">
+          <div><strong>${esc(m.map)}</strong> (${m.scoreA} : ${m.scoreB}) <span style="color:var(--muted); font-size:12px;">• ${m.players.map(p => esc(p.name)).join(", ")}</span></div>
+          <button class="btn btn-danger btn-sm" onclick="deleteMatchById('${m.id}')">Удалить</button>
+        </div>
+      `).join("");
+    }
+
+    async function deleteMatchById(id) {
+      state.matches = state.matches.filter(m => m.id !== id);
+      renderAll();
+      await saveToCloud();
+    }
+
+    function showSection(sec) {
+      document.getElementById("sectionLeaderboard").classList.toggle("hidden", sec !== "leaderboard");
+      document.getElementById("sectionProfile").classList.toggle("hidden", sec !== "profile");
+      document.getElementById("sectionAdmin").classList.toggle("hidden", sec !== "admin");
+      document.getElementById("navLeaderboard").classList.toggle("active", sec === "leaderboard");
+      document.getElementById("navAdmin").classList.toggle("active", sec === "admin");
+    }
+
+    document.getElementById("brandHome").onclick = () => showSection("leaderboard");
+    document.getElementById("navLeaderboard").onclick = () => showSection("leaderboard");
+    document.getElementById("navAdmin").onclick = () => showSection("admin");
+    document.getElementById("btnBackToLb").onclick = () => showSection("leaderboard");
+
+    document.getElementById("subtabOverview").onclick = () => {
+      document.getElementById("subtabOverview").classList.add("active");
+      document.getElementById("subtabHistory").classList.remove("active");
+      document.getElementById("tabOverviewContent").classList.remove("hidden");
+      document.getElementById("tabHistoryContent").classList.add("hidden");
+    };
+    document.getElementById("subtabHistory").onclick = () => {
+      document.getElementById("subtabHistory").classList.add("active");
+      document.getElementById("subtabOverview").classList.remove("active");
+      document.getElementById("tabHistoryContent").classList.remove("hidden");
+      document.getElementById("tabOverviewContent").classList.add("hidden");
+    };
+
+    document.getElementById("btnAdminAuth").onclick = async () => {
+      const pass = document.getElementById("adminPassInput").value;
+      if (!pass) return;
+      try {
+        const res = await fetch("/api/state", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: pass, verifyOnly: true })
+        });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error || "Неверный пароль");
+        isAdmin = true;
+        adminPassword = pass;
+        document.getElementById("adminAuthBox").classList.add("hidden");
+        document.getElementById("adminWorkBox").classList.remove("hidden");
+        renderAll();
+        showToast("Вход выполнен");
+      } catch {
+        showToast("Ошибка запроса к /api/state");
+      }
+    };
+
+    document.getElementById("btnAdminExit").onclick = () => {
+      isAdmin = false; adminPassword = "";
+      document.getElementById("adminWorkBox").classList.add("hidden");
+      document.getElementById("adminAuthBox").classList.remove("hidden");
+      renderAll();
+    };
+
+    document.getElementById("btnSaveAllNow").onclick = saveToCloud;
+
+    resetSlots();
+    loadFromCloud();
+  </script>
+</body>
+</html>
