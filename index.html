@@ -83,10 +83,16 @@
     .lb-avatar img { width: 100%; height: 100%; object-fit: cover; }
     .lb-name { font-weight: 700; }
     .lb-player:hover .lb-name { color: var(--orange); }
-    .country-tag {
-      display: inline-block; padding: 2px 7px; border-radius: 4px;
-      background: var(--panel-2); border: 1px solid var(--border); font-size: 11px; font-weight: 700; color: var(--muted);
+
+    .flag-img {
+      width: 24px;
+      height: 17px;
+      object-fit: cover;
+      border-radius: 3px;
+      vertical-align: middle;
+      border: 1px solid rgba(255,255,255,0.12);
     }
+
     .elo-bold { font-weight: 800; font-variant-numeric: tabular-nums; }
 
     .skill-pill {
@@ -115,7 +121,7 @@
     }
     .profile-avatar-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .profile-nick { font-size: 20px; font-weight: 800; margin-bottom: 10px; }
-    .profile-meta-line { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .profile-meta-line { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
 
     .subtabs { display: flex; gap: 24px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
     .subtab {
@@ -153,13 +159,87 @@
     .stat-tile-val { font-size: 20px; font-weight: 800; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
     .stat-tile-lbl { font-size: 12px; color: var(--muted); }
 
+    /* ЛИНИЯ ТРОФЕЕВ ПОД РЕЗУЛЬТАТАМИ */
+    .trophies-bar {
+      margin-top: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .trophies-bar-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+    .trophy-item {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 9px;
+      background: #101319;
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .trophy-item:hover {
+      transform: translateY(-2px);
+      border-color: var(--orange);
+    }
+    .trophy-item img {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      display: block;
+    }
+    .trophy-item::after {
+      content: attr(data-title);
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      background: #0d0f14;
+      color: #fff;
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s, transform 0.15s;
+      z-index: 20;
+    }
+    .trophy-item:hover::after {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
     .history-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; }
     .h-row {
-      display: grid; grid-template-columns: 115px 135px 165px 80px 115px 80px 80px 100px;
-      align-items: center; padding: 13px 16px; border-bottom: 1px solid var(--border-soft); font-size: 13px; min-width: 790px;
+      display: grid; grid-template-columns: 115px 135px 165px 80px 115px 80px 80px 130px;
+      align-items: center; padding: 13px 16px; border-bottom: 1px solid var(--border-soft); font-size: 13px; min-width: 820px;
     }
     .h-row:last-child { border-bottom: none; }
     .h-head { background: #101319; color: var(--muted); font-size: 12px; font-weight: 600; padding: 11px 16px; }
+    .map-cell { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+    .map-thumb {
+      width: 28px;
+      height: 20px;
+      border-radius: 4px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
     .res-badge {
       display: inline-grid; place-items: center; width: 20px; height: 20px;
       border-radius: 4px; font-size: 11px; font-weight: 800; margin-right: 6px;
@@ -176,6 +256,8 @@
     .admin-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
     @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 760px) { .grid-3 { grid-template-columns: 1fr; } }
     .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
     @media (max-width: 760px) { .grid-4 { grid-template-columns: 1fr 1fr; } }
 
@@ -296,6 +378,9 @@
               <div class="chart-box" id="pEloChart"></div>
               <div class="stat-tiles" id="pStatTiles"></div>
             </div>
+
+            <!-- ЛИНИЯ ТРОФЕЕВ ПОД РЕЗУЛЬТАТАМИ -->
+            <div id="pTrophiesBar" class="trophies-bar hidden"></div>
           </div>
 
           <div id="tabHistoryContent" class="hidden">
@@ -335,6 +420,7 @@
           </div>
         </div>
 
+        <!-- СОЗДАТЬ ПРОФИЛЬ ИГРОКА -->
         <div class="admin-card">
           <h3 style="font-size:15px; margin-bottom:14px;">Создать профиль игрока</h3>
           <div class="grid-4">
@@ -347,8 +433,8 @@
               <input type="number" id="newPlElo" value="1000" min="100" max="9999" />
             </div>
             <div>
-              <label class="lbl">Страна / Тег</label>
-              <input type="text" id="newPlCountry" placeholder="RU" maxlength="6" />
+              <label class="lbl">Код страны (флаг)</label>
+              <input type="text" id="newPlCountry" placeholder="ua, kz, ru, pl" maxlength="6" />
             </div>
             <div>
               <label class="lbl">URL аватарки</label>
@@ -364,6 +450,49 @@
           </div>
         </div>
 
+        <!-- ТРОФЕИ ИГРОКА -->
+        <div class="admin-card">
+          <h3 style="font-size:15px; margin-bottom:14px;">Добавить трофей игроку</h3>
+          <div class="grid-3">
+            <div>
+              <label class="lbl">Игрок из лидерборда</label>
+              <select id="trophyPlayerSelect"></select>
+            </div>
+            <div>
+              <label class="lbl">Название трофея</label>
+              <input type="text" id="trophyTitleInput" placeholder="Чемпион сезона 1" />
+            </div>
+            <div>
+              <label class="lbl">URL картинки трофея</label>
+              <input type="text" id="trophyImgInput" placeholder="https://..." />
+            </div>
+          </div>
+          <div style="margin-top:12px; display:flex; justify-content:flex-end;">
+            <button id="btnAddTrophy" class="btn btn-orange btn-sm">Выдать трофей</button>
+          </div>
+          <div id="adminTrophiesList" style="margin-top:14px;"></div>
+        </div>
+
+        <!-- СПИСОК КАРТ И КАРТИНКИ -->
+        <div class="admin-card">
+          <h3 style="font-size:15px; margin-bottom:14px;">Карты и их картинки</h3>
+          <div class="grid-2" style="margin-bottom:12px;">
+            <div>
+              <label class="lbl">Название карты</label>
+              <input type="text" id="mapNameInput" placeholder="Например: Mirage или Vertigo" />
+            </div>
+            <div>
+              <label class="lbl">URL картинки карты</label>
+              <input type="text" id="mapImgInput" placeholder="https://..." />
+            </div>
+          </div>
+          <div style="margin-bottom:14px; display:flex; justify-content:flex-end;">
+            <button id="btnSaveMap" class="btn btn-orange btn-sm">Добавить / обновить карту</button>
+          </div>
+          <div id="adminMapsList"></div>
+        </div>
+
+        <!-- ДОБАВИТЬ МАТЧ -->
         <div id="matchComposerCard" class="admin-card hidden">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
             <h3 style="font-size:15px;">Добавить матч (загрузка демки / JSON / CSV)</h3>
@@ -384,15 +513,7 @@
             <div class="grid-4" style="grid-template-columns: 1.4fr 1fr 1fr;">
               <div>
                 <label class="lbl">Карта</label>
-                <select id="mMap">
-                  <option>Mirage</option>
-                  <option>Inferno</option>
-                  <option>Ancient</option>
-                  <option>Nuke</option>
-                  <option>Anubis</option>
-                  <option>Dust2</option>
-                  <option>Cache</option>
-                </select>
+                <select id="mMap"></select>
               </div>
               <div>
                 <label class="lbl">Счёт A</label>
@@ -443,12 +564,14 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const BACKUP_KEY = "faceit_ladder_v4_backup";
+    const BACKUP_KEY = "faceit_ladder_v5_backup";
+    const DEFAULT_MAPS = ["Mirage", "Inferno", "Ancient", "Nuke", "Anubis", "Dust2", "Cache"];
 
     let state = {
       profiles: {},
       leaderboardIds: [],
-      matches: []
+      matches: [],
+      maps: {} // { "Mirage": "https://..." }
     };
 
     let isAdmin = false;
@@ -469,13 +592,23 @@
       }[c]));
     }
 
-    // Единый ключ без учёта регистра: NaR1 и nar1 попадают в один профиль
     function nickKey(name) {
       return "u_" + name.trim().toLowerCase().replace(/[^a-zа-яё0-9]+/gi, "_");
     }
 
     function formatElo(num) {
       return Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    }
+
+    function flagHtml(code) {
+      const c = String(code || "").trim().toLowerCase();
+      if (!c) return `<span style="color:var(--dim);">—</span>`;
+      return `<img class="flag-img" src="https://flagcdn.com/w40/${encodeURIComponent(c)}.png" alt="${esc(c.toUpperCase())}" title="${esc(c.toUpperCase())}" onerror="this.outerHTML='<span>${esc(c.toUpperCase())}</span>'" />`;
+    }
+
+    function getMapNames() {
+      const set = new Set([...DEFAULT_MAPS, ...Object.keys(state.maps || {})]);
+      return [...set];
     }
 
     function getSkillInfo(elo) {
@@ -515,7 +648,8 @@
           state = {
             profiles: data.profiles || {},
             leaderboardIds: Array.isArray(data.leaderboardIds) ? data.leaderboardIds : [],
-            matches: Array.isArray(data.matches) ? data.matches : []
+            matches: Array.isArray(data.matches) ? data.matches : [],
+            maps: data.maps || {}
           };
           localStorage.setItem(BACKUP_KEY, JSON.stringify(state));
         }
@@ -527,7 +661,8 @@
             state = {
               profiles: p.profiles || {},
               leaderboardIds: Array.isArray(p.leaderboardIds) ? p.leaderboardIds : [],
-              matches: Array.isArray(p.matches) ? p.matches : []
+              matches: Array.isArray(p.matches) ? p.matches : [],
+              maps: p.maps || {}
             };
           } catch {}
         }
@@ -570,6 +705,7 @@
           country: prof.country || "",
           avatar: prof.avatar || "",
           createdAt: prof.createdAt || "",
+          trophies: Array.isArray(prof.trophies) ? prof.trophies : [],
           kills: 0, deaths: 0, assists: 0, adrSum: 0, matchesCount: 0, wins: 0,
           history: []
         };
@@ -581,11 +717,11 @@
           if (!players[pid]) {
             players[pid] = {
               id: pid, name: p.name, elo: 1000, country: "", avatar: "", createdAt: "",
+              trophies: [],
               kills: 0, deaths: 0, assists: 0, adrSum: 0, matchesCount: 0, wins: 0,
               history: []
             };
           }
-          // Сохраняем каноничный ник из профиля (например NaR1), если он уже создан
           if (!state.profiles[pid]) players[pid].name = p.name;
         }
       }
@@ -649,6 +785,8 @@
       document.getElementById("thLbDel").classList.toggle("hidden", !isAdmin);
 
       renderLeaderboard(players);
+      renderAdminMaps();
+      renderAdminTrophies(players);
       renderAdminMatches();
       if (activeProfileId && players[activeProfileId]) renderProfileView(players[activeProfileId]);
     }
@@ -669,7 +807,7 @@
               <span class="lb-name">${esc(p.name)}</span>
             </div>
           </td>
-          <td class="center">${p.country ? `<span class="country-tag">${esc(p.country.toUpperCase())}</span>` : `<span style="color:var(--dim);">—</span>`}</td>
+          <td class="center">${flagHtml(p.country)}</td>
           <td class="center">${renderSkillPill(p.elo, true)}</td>
           <td class="right"><span class="elo-bold">${formatElo(p.elo)}</span></td>
           <td class="right ${isAdmin ? "" : "hidden"}"><button class="btn btn-sm" onclick="removeFromLb('${p.id}')">✕</button></td>
@@ -692,7 +830,7 @@
       document.getElementById("pNick").textContent = p.name;
       document.getElementById("pSince").textContent = p.createdAt ? `Участник с ${p.createdAt}` : "";
       document.getElementById("pBio").textContent = `Матчей сыграно: ${p.matchesCount}`;
-      document.getElementById("pCountry").textContent = p.country ? `Регион: ${p.country.toUpperCase()}` : "";
+      document.getElementById("pCountry").innerHTML = p.country ? `${flagHtml(p.country)} <span>${esc(p.country.toUpperCase())}</span>` : "";
 
       document.getElementById("pSeasonRing").innerHTML = renderSkillPill(p.elo, true);
       document.getElementById("pSeasonElo").textContent = formatElo(p.elo);
@@ -736,12 +874,28 @@
         <div class="stat-tile"><div class="stat-tile-val">${p.matchesCount}</div><div class="stat-tile-lbl">Матчи</div></div>
       `;
 
+      // Линия трофеев под результатами
+      const tBar = document.getElementById("pTrophiesBar");
+      const trophies = Array.isArray(p.trophies) ? p.trophies : [];
+      if (trophies.length) {
+        tBar.classList.remove("hidden");
+        tBar.innerHTML = `<span class="trophies-bar-title">Трофеи</span>` + trophies.map(t => `
+          <div class="trophy-item" data-title="${esc(t.title)}">
+            <img src="${esc(t.image)}" alt="${esc(t.title)}" />
+          </div>
+        `).join("");
+      } else {
+        tBar.classList.add("hidden");
+        tBar.innerHTML = "";
+      }
+
       const histRows = [...p.history].reverse();
       document.getElementById("pHistoryRows").innerHTML = histRows.length
         ? histRows.map(h => {
             const deltaStr = h.eloDelta >= 0 ? `+${h.eloDelta}` : `${h.eloDelta}`;
             const deltaColor = h.eloDelta >= 0 ? "var(--green-bright)" : "var(--red-bright)";
             const rCls = Number(h.rating) >= 1.15 ? "" : Number(h.rating) >= 0.9 ? "mid" : "low";
+            const mapImg = (state.maps || {})[h.map];
             return `
               <div class="h-row">
                 <span style="color:var(--muted); font-size:12px;">${esc(h.date)}</span>
@@ -751,11 +905,112 @@
                 <span>${h.k} / ${h.d} / ${h.a}</span>
                 <span style="color:var(--muted);">${h.kdMatch}</span>
                 <span style="font-weight:700;">${h.adr}</span>
-                <span style="font-weight:700;">${esc(h.map)}</span>
+                <span class="map-cell">${mapImg ? `<img class="map-thumb" src="${esc(mapImg)}" alt="${esc(h.map)}" />` : ""}${esc(h.map)}</span>
               </div>
             `;
           }).join("")
         : `<div class="empty-msg">Матчей пока нет.</div>`;
+    }
+
+    function renderAdminMaps() {
+      const names = getMapNames();
+      const sel = document.getElementById("mMap");
+      const prev = sel.value;
+      sel.innerHTML = names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+      if (names.includes(prev)) sel.value = prev;
+
+      const list = document.getElementById("adminMapsList");
+      list.innerHTML = names.map(name => {
+        const img = (state.maps || {})[name];
+        return `
+          <div class="item-strip">
+            <div style="display:flex; align-items:center; gap:10px;">
+              ${img ? `<img class="map-thumb" src="${esc(img)}" alt="${esc(name)}" />` : `<span class="map-thumb" style="display:inline-grid;place-items:center;font-size:10px;color:var(--dim);">—</span>`}
+              <strong>${esc(name)}</strong>
+              ${img ? `<span style="font-size:11px; color:var(--muted);">картинка задана</span>` : `<span style="font-size:11px; color:var(--dim);">без картинки</span>`}
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-sm" onclick="editMapImg('${esc(name)}')">Изменить</button>
+              ${!DEFAULT_MAPS.includes(name) ? `<button class="btn btn-danger btn-sm" onclick="deleteCustomMap('${esc(name)}')">Удалить</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function editMapImg(name) {
+      document.getElementById("mapNameInput").value = name;
+      document.getElementById("mapImgInput").value = (state.maps || {})[name] || "";
+    }
+
+    async function deleteCustomMap(name) {
+      delete state.maps[name];
+      renderAll();
+      await saveToCloud();
+    }
+
+    document.getElementById("btnSaveMap").onclick = async () => {
+      const name = document.getElementById("mapNameInput").value.trim();
+      const img = document.getElementById("mapImgInput").value.trim();
+      if (!name) return showToast("Введи название карты");
+      if (!state.maps) state.maps = {};
+      state.maps[name] = img;
+      document.getElementById("mapNameInput").value = "";
+      document.getElementById("mapImgInput").value = "";
+      renderAll();
+      await saveToCloud();
+    };
+
+    function renderAdminTrophies(players) {
+      const sel = document.getElementById("trophyPlayerSelect");
+      const lbPlayers = state.leaderboardIds.map(id => players[id]).filter(Boolean);
+      sel.innerHTML = lbPlayers.length
+        ? lbPlayers.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")
+        : `<option value="">Лидерборд пуст</option>`;
+
+      const box = document.getElementById("adminTrophiesList");
+      const items = [];
+      for (const [id, prof] of Object.entries(state.profiles || {})) {
+        for (let i = 0; i < (prof.trophies || []).length; i++) {
+          items.push({ id, name: prof.name, idx: i, t: prof.trophies[i] });
+        }
+      }
+      box.innerHTML = items.length
+        ? items.map(x => `
+            <div class="item-strip">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <img src="${esc(x.t.image)}" alt="${esc(x.t.title)}" style="width:26px;height:26px;object-fit:contain;" />
+                <span><strong>${esc(x.name)}</strong> — ${esc(x.t.title)}</span>
+              </div>
+              <button class="btn btn-danger btn-sm" onclick="removeTrophy('${esc(x.id)}', ${x.idx})">Удалить</button>
+            </div>
+          `).join("")
+        : `<div style="font-size:12px; color:var(--muted);">Выданных трофеев пока нет.</div>`;
+    }
+
+    document.getElementById("btnAddTrophy").onclick = async () => {
+      const pid = document.getElementById("trophyPlayerSelect").value;
+      const title = document.getElementById("trophyTitleInput").value.trim();
+      const image = document.getElementById("trophyImgInput").value.trim();
+      if (!pid) return showToast("Нет игрока в лидерборде");
+      if (!title || !image) return showToast("Укажи название и URL картинки трофея");
+      if (!state.profiles[pid]) {
+        const pl = computePlayers()[pid];
+        state.profiles[pid] = { id: pid, name: pl?.name || pid, baseElo: pl?.elo || 1000, country: pl?.country || "", avatar: pl?.avatar || "", trophies: [] };
+      }
+      if (!Array.isArray(state.profiles[pid].trophies)) state.profiles[pid].trophies = [];
+      state.profiles[pid].trophies.push({ title, image });
+      document.getElementById("trophyTitleInput").value = "";
+      document.getElementById("trophyImgInput").value = "";
+      renderAll();
+      await saveToCloud();
+    };
+
+    async function removeTrophy(pid, idx) {
+      if (!state.profiles[pid]?.trophies) return;
+      state.profiles[pid].trophies.splice(idx, 1);
+      renderAll();
+      await saveToCloud();
     }
 
     function addSlot(containerId, team, vals = {}) {
@@ -780,15 +1035,13 @@
     }
 
     function detectMapFromFilename(filename) {
-      const maps = ["Mirage", "Inferno", "Ancient", "Nuke", "Anubis", "Dust2", "Cache"];
       const low = filename.toLowerCase();
-      return maps.find(m => low.includes(m.toLowerCase())) || null;
+      return getMapNames().find(m => low.includes(m.toLowerCase())) || null;
     }
 
     document.getElementById("demoFileInput").onchange = async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-
       const detectedMap = detectMapFromFilename(file.name);
       if (detectedMap) document.getElementById("mMap").value = detectedMap;
 
@@ -806,9 +1059,7 @@
           }
           document.getElementById("demoFileStatus").textContent = `Загружен JSON-отчёт: ${file.name}`;
           showToast("Стата из JSON подставлена");
-        } catch {
-          showToast("Некорректный JSON-файл");
-        }
+        } catch { showToast("Некорректный JSON-файл"); }
         return;
       }
 
@@ -837,13 +1088,14 @@
       if (!nick) return showToast("Введи ник");
       const id = nickKey(nick);
       const baseElo = Number(document.getElementById("newPlElo").value) || 1000;
-      const country = document.getElementById("newPlCountry").value.trim();
+      const country = document.getElementById("newPlCountry").value.trim().toLowerCase();
       const avatar = document.getElementById("newPlAvatar").value.trim();
       const inLb = document.getElementById("newPlInLb").checked;
       const createdAt = state.profiles[id]?.createdAt ||
         new Date().toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" });
+      const trophies = state.profiles[id]?.trophies || [];
 
-      state.profiles[id] = { id, name: nick, baseElo, country, avatar, createdAt };
+      state.profiles[id] = { id, name: nick, baseElo, country, avatar, createdAt, trophies };
       if (inLb && !state.leaderboardIds.includes(id)) state.leaderboardIds.push(id);
 
       document.getElementById("newPlNick").value = "";
@@ -899,7 +1151,6 @@
       }
 
       if (!players.length) return showToast("Добавь хотя бы одного игрока");
-
       state.matches.push({ id: "m_" + Date.now(), map, scoreA, scoreB, dateLabel, players });
       document.getElementById("mDate").value = "";
       document.getElementById("demoFileInput").value = "";
