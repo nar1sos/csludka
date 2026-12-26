@@ -29,16 +29,9 @@
     body { background: var(--bg); color: var(--text); min-height: 100vh; }
 
     .topbar {
-      height: 58px;
-      background: var(--sidebar);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 24px;
-      position: sticky;
-      top: 0;
-      z-index: 50;
+      height: 58px; background: var(--sidebar); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+      position: sticky; top: 0; z-index: 50;
     }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 16px; cursor: pointer; }
     .brand-box {
@@ -85,14 +78,9 @@
     .lb-player:hover .lb-name { color: var(--orange); }
 
     .flag-img {
-      width: 24px;
-      height: 17px;
-      object-fit: cover;
-      border-radius: 3px;
-      vertical-align: middle;
-      border: 1px solid rgba(255,255,255,0.12);
+      width: 24px; height: 17px; object-fit: cover; border-radius: 3px;
+      vertical-align: middle; border: 1px solid rgba(255,255,255,0.12);
     }
-
     .elo-bold { font-weight: 800; font-variant-numeric: tabular-nums; }
 
     .skill-pill {
@@ -112,7 +100,6 @@
 
     .profile-layout { display: grid; grid-template-columns: 270px 1fr; gap: 24px; align-items: start; }
     @media (max-width: 900px) { .profile-layout { grid-template-columns: 1fr; } }
-
     .profile-sidebar { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
     .profile-avatar-box {
       width: 100%; aspect-ratio: 1 / 1.08; border-radius: 12px; overflow: hidden;
@@ -159,71 +146,24 @@
     .stat-tile-val { font-size: 20px; font-weight: 800; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
     .stat-tile-lbl { font-size: 12px; color: var(--muted); }
 
-    /* ЛИНИЯ ТРОФЕЕВ ПОД РЕЗУЛЬТАТАМИ */
     .trophies-bar {
-      margin-top: 16px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 18px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
+      margin-top: 16px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 18px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
     }
-    .trophies-bar-title {
-      font-size: 12px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--muted);
-      margin-right: 4px;
-    }
+    .trophies-bar-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin-right: 4px; }
     .trophy-item {
-      position: relative;
-      width: 44px;
-      height: 44px;
-      border-radius: 9px;
-      background: #101319;
-      border: 1px solid var(--border);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      transition: transform 0.15s, border-color 0.15s;
+      position: relative; width: 44px; height: 44px; border-radius: 9px; background: #101319;
+      border: 1px solid var(--border); display: grid; place-items: center; transition: transform 0.15s, border-color 0.15s;
     }
-    .trophy-item:hover {
-      transform: translateY(-2px);
-      border-color: var(--orange);
-    }
-    .trophy-item img {
-      width: 34px;
-      height: 34px;
-      object-fit: contain;
-      display: block;
-    }
+    .trophy-item:hover { transform: translateY(-2px); border-color: var(--orange); }
+    .trophy-item img { width: 34px; height: 34px; object-fit: contain; display: block; }
     .trophy-item::after {
-      content: attr(data-title);
-      position: absolute;
-      bottom: calc(100% + 8px);
-      left: 50%;
-      transform: translateX(-50%) translateY(4px);
-      background: #0d0f14;
-      color: #fff;
-      border: 1px solid var(--border);
-      padding: 5px 10px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      white-space: nowrap;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.15s, transform 0.15s;
-      z-index: 20;
+      content: attr(data-title); position: absolute; bottom: calc(100% + 8px); left: 50%;
+      transform: translateX(-50%) translateY(4px); background: #0d0f14; color: #fff;
+      border: 1px solid var(--border); padding: 5px 10px; border-radius: 6px; font-size: 12px;
+      font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; transition: 0.15s; z-index: 20;
     }
-    .trophy-item:hover::after {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
+    .trophy-item:hover::after { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     .history-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; }
     .h-row {
@@ -233,13 +173,7 @@
     .h-row:last-child { border-bottom: none; }
     .h-head { background: #101319; color: var(--muted); font-size: 12px; font-weight: 600; padding: 11px 16px; }
     .map-cell { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
-    .map-thumb {
-      width: 28px;
-      height: 20px;
-      border-radius: 4px;
-      object-fit: cover;
-      border: 1px solid var(--border);
-    }
+    .map-thumb { width: 28px; height: 20px; border-radius: 4px; object-fit: cover; border: 1px solid var(--border); }
     .res-badge {
       display: inline-grid; place-items: center; width: 20px; height: 20px;
       border-radius: 4px; font-size: 11px; font-weight: 800; margin-right: 6px;
@@ -252,6 +186,12 @@
     }
     .rating-pill.mid { background: rgba(234, 179, 8, 0.2); color: #facc15; }
     .rating-pill.low { background: rgba(220, 38, 38, 0.2); color: #f87171; }
+    .rating-pill.gold {
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.25), rgba(217, 119, 6, 0.25));
+      color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.2);
+    }
 
     .admin-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
@@ -276,11 +216,27 @@
       display: flex; justify-content: space-between; align-items: center;
       padding: 10px 14px; background: #101319; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; gap: 10px;
     }
+    .drag-row { cursor: grab; user-select: none; }
+    .drag-row:active { cursor: grabbing; }
+    .drag-row.drag-over { border-color: var(--orange); background: rgba(255, 85, 0, 0.08); }
+    .drag-handle { color: var(--muted); font-size: 15px; padding-right: 4px; }
+
     .demo-drop {
       border: 1px dashed #3a4156; background: #0f1218; border-radius: 10px;
       padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
       margin-bottom: 16px;
     }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none;
+      align-items: center; justify-content: center; z-index: 80; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      width: 100%; max-width: 520px; padding: 20px;
+    }
+
     .empty-msg { padding: 40px 20px; text-align: center; color: var(--muted); font-size: 13px; }
     .hidden { display: none !important; }
 
@@ -379,7 +335,6 @@
               <div class="stat-tiles" id="pStatTiles"></div>
             </div>
 
-            <!-- ЛИНИЯ ТРОФЕЕВ ПОД РЕЗУЛЬТАТАМИ -->
             <div id="pTrophiesBar" class="trophies-bar hidden"></div>
           </div>
 
@@ -420,7 +375,14 @@
           </div>
         </div>
 
-        <!-- СОЗДАТЬ ПРОФИЛЬ ИГРОКА -->
+        <div class="admin-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+            <h3 style="font-size:15px;">Игроки рейтинга (редактирование и drag-and-drop)</h3>
+            <span style="font-size:12px; color:var(--muted);">Перетаскивай строки мышкой для ручного порядка в админке</span>
+          </div>
+          <div id="adminPlayersList"></div>
+        </div>
+
         <div class="admin-card">
           <h3 style="font-size:15px; margin-bottom:14px;">Создать профиль игрока</h3>
           <div class="grid-4">
@@ -450,7 +412,6 @@
           </div>
         </div>
 
-        <!-- ТРОФЕИ ИГРОКА -->
         <div class="admin-card">
           <h3 style="font-size:15px; margin-bottom:14px;">Добавить трофей игроку</h3>
           <div class="grid-3">
@@ -473,7 +434,6 @@
           <div id="adminTrophiesList" style="margin-top:14px;"></div>
         </div>
 
-        <!-- СПИСОК КАРТ И КАРТИНКИ -->
         <div class="admin-card">
           <h3 style="font-size:15px; margin-bottom:14px;">Карты и их картинки</h3>
           <div class="grid-2" style="margin-bottom:12px;">
@@ -492,7 +452,6 @@
           <div id="adminMapsList"></div>
         </div>
 
-        <!-- ДОБАВИТЬ МАТЧ -->
         <div id="matchComposerCard" class="admin-card hidden">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
             <h3 style="font-size:15px;">Добавить матч (загрузка демки / JSON / CSV)</h3>
@@ -560,23 +519,63 @@
     </section>
   </main>
 
+  <div id="editPlayerModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 style="font-size:16px;">Редактировать игрока</h3>
+        <button id="btnCloseEditModal" class="btn btn-sm">✕</button>
+      </div>
+      <input type="hidden" id="editPlayerId" />
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div>
+          <label class="lbl">Ник</label>
+          <input type="text" id="editPlayerNick" />
+        </div>
+        <div>
+          <label class="lbl">Базовый ELO</label>
+          <input type="number" id="editPlayerElo" min="100" max="9999" />
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div>
+          <label class="lbl">Код страны (флаг)</label>
+          <input type="text" id="editPlayerCountry" placeholder="ua, kz, ru, pl" maxlength="6" />
+        </div>
+        <div>
+          <label class="lbl">URL аватарки</label>
+          <input type="text" id="editPlayerAvatar" placeholder="https://..." />
+        </div>
+      </div>
+      <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; cursor:pointer; margin-bottom:14px;">
+        <input type="checkbox" id="editPlayerInLb" style="width:auto;" />
+        Показывать в лидерборде
+      </label>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button id="btnCancelEditModal" class="btn btn-sm">Отмена</button>
+        <button id="btnSaveEditPlayer" class="btn btn-orange btn-sm">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
   <datalist id="knownNicks"></datalist>
   <div id="toast" class="toast"></div>
 
   <script>
-    const BACKUP_KEY = "faceit_ladder_v5_backup";
+    const BACKUP_KEY = "faceit_ladder_v6_backup";
     const DEFAULT_MAPS = ["Mirage", "Inferno", "Ancient", "Nuke", "Anubis", "Dust2", "Cache"];
 
     let state = {
       profiles: {},
       leaderboardIds: [],
+      manualOrderIds: [],
       matches: [],
-      maps: {} // { "Mirage": "https://..." }
+      maps: {}
     };
 
     let isAdmin = false;
     let adminPassword = "";
     let activeProfileId = null;
+    let draggedPlayerId = null;
 
     function showToast(msg) {
       const t = document.getElementById("toast");
@@ -607,8 +606,7 @@
     }
 
     function getMapNames() {
-      const set = new Set([...DEFAULT_MAPS, ...Object.keys(state.maps || {})]);
-      return [...set];
+      return [...new Set([...DEFAULT_MAPS, ...Object.keys(state.maps || {})])];
     }
 
     function getSkillInfo(elo) {
@@ -648,6 +646,7 @@
           state = {
             profiles: data.profiles || {},
             leaderboardIds: Array.isArray(data.leaderboardIds) ? data.leaderboardIds : [],
+            manualOrderIds: Array.isArray(data.manualOrderIds) ? data.manualOrderIds : [],
             matches: Array.isArray(data.matches) ? data.matches : [],
             maps: data.maps || {}
           };
@@ -661,6 +660,7 @@
             state = {
               profiles: p.profiles || {},
               leaderboardIds: Array.isArray(p.leaderboardIds) ? p.leaderboardIds : [],
+              manualOrderIds: Array.isArray(p.manualOrderIds) ? p.manualOrderIds : [],
               matches: Array.isArray(p.matches) ? p.matches : [],
               maps: p.maps || {}
             };
@@ -699,15 +699,10 @@
       const players = {};
       for (const [id, prof] of Object.entries(state.profiles || {})) {
         players[id] = {
-          id,
-          name: prof.name,
-          elo: Number(prof.baseElo) || 1000,
-          country: prof.country || "",
-          avatar: prof.avatar || "",
-          createdAt: prof.createdAt || "",
+          id, name: prof.name, elo: Number(prof.baseElo) || 1000,
+          country: prof.country || "", avatar: prof.avatar || "", createdAt: prof.createdAt || "",
           trophies: Array.isArray(prof.trophies) ? prof.trophies : [],
-          kills: 0, deaths: 0, assists: 0, adrSum: 0, matchesCount: 0, wins: 0,
-          history: []
+          kills: 0, deaths: 0, assists: 0, adrSum: 0, matchesCount: 0, wins: 0, history: []
         };
       }
 
@@ -717,9 +712,7 @@
           if (!players[pid]) {
             players[pid] = {
               id: pid, name: p.name, elo: 1000, country: "", avatar: "", createdAt: "",
-              trophies: [],
-              kills: 0, deaths: 0, assists: 0, adrSum: 0, matchesCount: 0, wins: 0,
-              history: []
+              trophies: [], kills: 0, deaths: 0, assists: 0, adrSum: 0, matchesCount: 0, wins: 0, history: []
             };
           }
           if (!state.profiles[pid]) players[pid].name = p.name;
@@ -742,14 +735,10 @@
           const pl = players[pid];
           const won = (p.team === "A" && aWon) || (p.team === "B" && !aWon);
           const eloDelta = p.team === "A" ? deltaA : deltaB;
-          const k = Number(p.kills) || 0;
-          const d = Number(p.deaths) || 0;
-          const a = Number(p.assists) || 0;
-          const adr = Number(p.adr) || 0;
+          const k = Number(p.kills) || 0, d = Number(p.deaths) || 0, a = Number(p.assists) || 0, adr = Number(p.adr) || 0;
 
           pl.elo = Math.max(100, pl.elo + eloDelta);
-          pl.kills += k; pl.deaths += d; pl.assists += a; pl.adrSum += adr;
-          pl.matchesCount += 1;
+          pl.kills += k; pl.deaths += d; pl.assists += a; pl.adrSum += adr; pl.matchesCount += 1;
           if (won) pl.wins += 1;
 
           const kdMatch = d > 0 ? (k / d).toFixed(2) : k.toFixed(2);
@@ -785,6 +774,7 @@
       document.getElementById("thLbDel").classList.toggle("hidden", !isAdmin);
 
       renderLeaderboard(players);
+      renderAdminPlayers(players);
       renderAdminMaps();
       renderAdminTrophies(players);
       renderAdminMatches();
@@ -793,7 +783,11 @@
 
     function renderLeaderboard(players) {
       const tbody = document.getElementById("lbBody");
-      const rows = state.leaderboardIds.map(id => players[id]).filter(Boolean).sort((a, b) => b.elo - a.elo);
+      const rows = state.leaderboardIds
+        .map(id => players[id])
+        .filter(Boolean)
+        .sort((a, b) => b.elo - a.elo);
+
       if (!rows.length) {
         tbody.innerHTML = `<tr><td colspan="6" class="empty-msg">Лидерборд пуст.</td></tr>`;
         return;
@@ -815,6 +809,114 @@
       `).join("");
     }
 
+    function getAdminOrderedPlayers(players) {
+      const lbSet = new Set(state.leaderboardIds);
+      const base = [...new Set([...(state.manualOrderIds || []), ...state.leaderboardIds])]
+        .filter(id => lbSet.has(id) && players[id]);
+      return base.map(id => players[id]);
+    }
+
+    function renderAdminPlayers(players) {
+      const box = document.getElementById("adminPlayersList");
+      const list = getAdminOrderedPlayers(players);
+      if (!list.length) {
+        box.innerHTML = `<div class="empty-msg">В рейтинге пока нет игроков.</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map((p, idx) => `
+        <div class="item-strip drag-row" draggable="true" data-pid="${esc(p.id)}">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="drag-handle">⋮⋮</span>
+            <strong style="color:var(--muted); width:24px;">${idx + 1}.</strong>
+            ${avatarHtml(p, "lb-avatar")}
+            <div>
+              <strong>${esc(p.name)}</strong>
+              <span style="margin-left:6px;">${flagHtml(p.country)}</span>
+              <span style="color:var(--muted); font-size:12px; margin-left:6px;">${formatElo(p.elo)} ELO</span>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sm" onclick="openEditPlayerModal('${esc(p.id)}')">Редактировать</button>
+            <button class="btn btn-sm" onclick="removeFromLb('${esc(p.id)}')">Убрать</button>
+          </div>
+        </div>
+      `).join("");
+
+      box.querySelectorAll(".drag-row").forEach(row => {
+        row.addEventListener("dragstart", () => {
+          draggedPlayerId = row.dataset.pid;
+          row.style.opacity = "0.5";
+        });
+        row.addEventListener("dragend", () => {
+          row.style.opacity = "1";
+          box.querySelectorAll(".drag-row").forEach(r => r.classList.remove("drag-over"));
+        });
+        row.addEventListener("dragover", e => {
+          e.preventDefault();
+          row.classList.add("drag-over");
+        });
+        row.addEventListener("dragleave", () => row.classList.remove("drag-over"));
+        row.addEventListener("drop", async e => {
+          e.preventDefault();
+          row.classList.remove("drag-over");
+          const targetId = row.dataset.pid;
+          if (!draggedPlayerId || draggedPlayerId === targetId) return;
+
+          const ids = getAdminOrderedPlayers(players).map(x => x.id);
+          const fromIdx = ids.indexOf(draggedPlayerId);
+          const toIdx = ids.indexOf(targetId);
+          if (fromIdx === -1 || toIdx === -1) return;
+          ids.splice(fromIdx, 1);
+          ids.splice(toIdx, 0, draggedPlayerId);
+
+          state.manualOrderIds = ids;
+          draggedPlayerId = null;
+          renderAll();
+          await saveToCloud();
+        });
+      });
+    }
+
+    function openEditPlayerModal(id) {
+      const prof = state.profiles[id] || {};
+      const pl = computePlayers()[id];
+      document.getElementById("editPlayerId").value = id;
+      document.getElementById("editPlayerNick").value = prof.name || pl?.name || "";
+      document.getElementById("editPlayerElo").value = Number(prof.baseElo ?? 1000);
+      document.getElementById("editPlayerCountry").value = prof.country || "";
+      document.getElementById("editPlayerAvatar").value = prof.avatar || "";
+      document.getElementById("editPlayerInLb").checked = state.leaderboardIds.includes(id);
+      document.getElementById("editPlayerModal").classList.add("open");
+    }
+
+    function closeEditPlayerModal() {
+      document.getElementById("editPlayerModal").classList.remove("open");
+    }
+
+    document.getElementById("btnCloseEditModal").onclick = closeEditPlayerModal;
+    document.getElementById("btnCancelEditModal").onclick = closeEditPlayerModal;
+
+    document.getElementById("btnSaveEditPlayer").onclick = async () => {
+      const id = document.getElementById("editPlayerId").value;
+      const nick = document.getElementById("editPlayerNick").value.trim();
+      if (!nick) return showToast("Ник не может быть пустым");
+      const baseElo = Number(document.getElementById("editPlayerElo").value) || 1000;
+      const country = document.getElementById("editPlayerCountry").value.trim().toLowerCase();
+      const avatar = document.getElementById("editPlayerAvatar").value.trim();
+      const inLb = document.getElementById("editPlayerInLb").checked;
+
+      const prev = state.profiles[id] || { id, trophies: [], createdAt: "" };
+      state.profiles[id] = { ...prev, id, name: nick, baseElo, country, avatar };
+
+      if (inLb && !state.leaderboardIds.includes(id)) state.leaderboardIds.push(id);
+      if (!inLb) state.leaderboardIds = state.leaderboardIds.filter(x => x !== id);
+
+      closeEditPlayerModal();
+      renderAll();
+      await saveToCloud();
+    };
+
     function openPlayerProfile(id) {
       activeProfileId = id;
       const p = computePlayers()[id];
@@ -826,7 +928,6 @@
     function renderProfileView(p) {
       const box = document.getElementById("pAvatarBox");
       box.innerHTML = p.avatar ? `<img src="${esc(p.avatar)}" alt="${esc(p.name)}" />` : esc(p.name.slice(0, 2).toUpperCase());
-
       document.getElementById("pNick").textContent = p.name;
       document.getElementById("pSince").textContent = p.createdAt ? `Участник с ${p.createdAt}` : "";
       document.getElementById("pBio").textContent = `Матчей сыграно: ${p.matchesCount}`;
@@ -874,15 +975,12 @@
         <div class="stat-tile"><div class="stat-tile-val">${p.matchesCount}</div><div class="stat-tile-lbl">Матчи</div></div>
       `;
 
-      // Линия трофеев под результатами
       const tBar = document.getElementById("pTrophiesBar");
       const trophies = Array.isArray(p.trophies) ? p.trophies : [];
       if (trophies.length) {
         tBar.classList.remove("hidden");
         tBar.innerHTML = `<span class="trophies-bar-title">Трофеи</span>` + trophies.map(t => `
-          <div class="trophy-item" data-title="${esc(t.title)}">
-            <img src="${esc(t.image)}" alt="${esc(t.title)}" />
-          </div>
+          <div class="trophy-item" data-title="${esc(t.title)}"><img src="${esc(t.image)}" alt="${esc(t.title)}" /></div>
         `).join("");
       } else {
         tBar.classList.add("hidden");
@@ -894,7 +992,7 @@
         ? histRows.map(h => {
             const deltaStr = h.eloDelta >= 0 ? `+${h.eloDelta}` : `${h.eloDelta}`;
             const deltaColor = h.eloDelta >= 0 ? "var(--green-bright)" : "var(--red-bright)";
-            const rCls = Number(h.rating) >= 1.15 ? "" : Number(h.rating) >= 0.9 ? "mid" : "low";
+            const rCls = Number(h.rating) >= 1.80 ? "gold" : Number(h.rating) >= 1.15 ? "" : Number(h.rating) >= 0.9 ? "mid" : "low";
             const mapImg = (state.maps || {})[h.map];
             return `
               <div class="h-row">
@@ -919,15 +1017,14 @@
       sel.innerHTML = names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
       if (names.includes(prev)) sel.value = prev;
 
-      const list = document.getElementById("adminMapsList");
-      list.innerHTML = names.map(name => {
+      document.getElementById("adminMapsList").innerHTML = names.map(name => {
         const img = (state.maps || {})[name];
         return `
           <div class="item-strip">
             <div style="display:flex; align-items:center; gap:10px;">
               ${img ? `<img class="map-thumb" src="${esc(img)}" alt="${esc(name)}" />` : `<span class="map-thumb" style="display:inline-grid;place-items:center;font-size:10px;color:var(--dim);">—</span>`}
               <strong>${esc(name)}</strong>
-              ${img ? `<span style="font-size:11px; color:var(--muted);">картинка задана</span>` : `<span style="font-size:11px; color:var(--dim);">без картинки</span>`}
+              <span style="font-size:11px; color:${img ? "var(--muted)" : "var(--dim)"};">${img ? "картинка задана" : "без картинки"}</span>
             </div>
             <div style="display:flex; gap:6px;">
               <button class="btn btn-sm" onclick="editMapImg('${esc(name)}')">Изменить</button>
@@ -968,14 +1065,11 @@
         ? lbPlayers.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")
         : `<option value="">Лидерборд пуст</option>`;
 
-      const box = document.getElementById("adminTrophiesList");
       const items = [];
       for (const [id, prof] of Object.entries(state.profiles || {})) {
-        for (let i = 0; i < (prof.trophies || []).length; i++) {
-          items.push({ id, name: prof.name, idx: i, t: prof.trophies[i] });
-        }
+        for (let i = 0; i < (prof.trophies || []).length; i++) items.push({ id, name: prof.name, idx: i, t: prof.trophies[i] });
       }
-      box.innerHTML = items.length
+      document.getElementById("adminTrophiesList").innerHTML = items.length
         ? items.map(x => `
             <div class="item-strip">
               <div style="display:flex; align-items:center; gap:10px;">
@@ -998,7 +1092,6 @@
         const pl = computePlayers()[pid];
         state.profiles[pid] = { id: pid, name: pl?.name || pid, baseElo: pl?.elo || 1000, country: pl?.country || "", avatar: pl?.avatar || "", trophies: [] };
       }
-      if (!Array.isArray(state.profiles[pid].trophies)) state.profiles[pid].trophies = [];
       state.profiles[pid].trophies.push({ title, image });
       document.getElementById("trophyTitleInput").value = "";
       document.getElementById("trophyImgInput").value = "";
@@ -1097,6 +1190,7 @@
 
       state.profiles[id] = { id, name: nick, baseElo, country, avatar, createdAt, trophies };
       if (inLb && !state.leaderboardIds.includes(id)) state.leaderboardIds.push(id);
+      if (inLb && !state.manualOrderIds.includes(id)) state.manualOrderIds.push(id);
 
       document.getElementById("newPlNick").value = "";
       document.getElementById("newPlAvatar").value = "";
@@ -1113,12 +1207,14 @@
       const found = candidates.find(c => c.name.toLowerCase() === nick.trim().toLowerCase());
       if (!found) return showToast("Игрок не найден");
       state.leaderboardIds.push(found.id);
+      if (!state.manualOrderIds.includes(found.id)) state.manualOrderIds.push(found.id);
       renderAll();
       await saveToCloud();
     };
 
     async function removeFromLb(id) {
       state.leaderboardIds = state.leaderboardIds.filter(x => x !== id);
+      state.manualOrderIds = state.manualOrderIds.filter(x => x !== id);
       renderAll();
       await saveToCloud();
     }
@@ -1140,9 +1236,7 @@
         const name = row.querySelector(".s-name").value.trim();
         if (!name) continue;
         players.push({
-          id: resolvePlayerId(name),
-          name,
-          team: row.dataset.team,
+          id: resolvePlayerId(name), name, team: row.dataset.team,
           kills: Number(row.querySelector(".s-k").value) || 0,
           deaths: Number(row.querySelector(".s-d").value) || 0,
           assists: Number(row.querySelector(".s-a").value) || 0,
@@ -1216,15 +1310,12 @@
         });
         const data = await res.json();
         if (!res.ok) return showToast(data.error || "Неверный пароль");
-        isAdmin = true;
-        adminPassword = pass;
+        isAdmin = true; adminPassword = pass;
         document.getElementById("adminAuthBox").classList.add("hidden");
         document.getElementById("adminWorkBox").classList.remove("hidden");
         renderAll();
         showToast("Вход выполнен");
-      } catch {
-        showToast("Ошибка запроса к /api/state");
-      }
+      } catch { showToast("Ошибка запроса к /api/state"); }
     };
 
     document.getElementById("btnAdminExit").onclick = () => {
