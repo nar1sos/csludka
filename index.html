@@ -468,7 +468,7 @@
           <div class="grid-2" style="margin-bottom:12px;">
             <div>
               <label class="lbl">Название карты</label>
-              <input type="text" id="mapNameInput" placeholder="Например: Mirage или Vertigo" />
+              <input type="text" id="mapNameInput" placeholder="Например: Overpass или Vertigo" />
             </div>
             <div>
               <label class="lbl">URL картинки карты</label>
@@ -590,7 +590,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const BACKUP_KEY = "faceit_ladder_v6_backup";
+    const BACKUP_KEY = "faceit_ladder_v7_backup";
     const DEFAULT_MAPS = ["Mirage", "Inferno", "Ancient", "Nuke", "Anubis", "Dust2", "Cache"];
 
     let state = {
@@ -598,7 +598,8 @@
       leaderboardIds: [],
       manualOrderIds: [],
       matches: [],
-      maps: {}
+      maps: {},
+      customMaps: []
     };
 
     let isAdmin = false;
@@ -634,10 +635,6 @@
       return `<img class="flag-img" src="https://flagcdn.com/w40/${encodeURIComponent(c)}.png" alt="${esc(c.toUpperCase())}" title="${esc(c.toUpperCase())}" onerror="this.outerHTML='<span>${esc(c.toUpperCase())}</span>'" />`;
     }
 
-    function getMapNames() {
-      return [...new Set([...DEFAULT_MAPS, ...Object.keys(state.maps || {})])];
-    }
-
     function normalizeMaps(rawMaps) {
       const out = {};
       if (rawMaps && typeof rawMaps === "object") {
@@ -652,13 +649,31 @@
 
     function normalizeState(raw) {
       const p = raw && typeof raw === "object" ? raw : {};
+      const maps = normalizeMaps(p.maps);
+      const matches = Array.isArray(p.matches) ? p.matches : [];
+      const rawCustom = Array.isArray(p.customMaps) ? p.customMaps : [];
+
+      const customMaps = [...new Set([
+        ...rawCustom.map(x => String(x || "").trim()).filter(Boolean),
+        ...Object.keys(maps).filter(name => !DEFAULT_MAPS.includes(name)),
+        ...matches.map(m => String(m?.map || "").trim()).filter(name => name && !DEFAULT_MAPS.includes(name))
+      ])];
+
       return {
         profiles: p.profiles && typeof p.profiles === "object" ? p.profiles : {},
         leaderboardIds: Array.isArray(p.leaderboardIds) ? p.leaderboardIds : [],
         manualOrderIds: Array.isArray(p.manualOrderIds) ? p.manualOrderIds : [],
-        matches: Array.isArray(p.matches) ? p.matches : [],
-        maps: normalizeMaps(p.maps)
+        matches,
+        maps,
+        customMaps
       };
+    }
+
+    function getMapNames() {
+      const custom = Array.isArray(state.customMaps) ? state.customMaps : [];
+      const mapped = Object.keys(state.maps || {});
+      const fromMatches = (state.matches || []).map(m => String(m?.map || "").trim()).filter(Boolean);
+      return [...new Set([...DEFAULT_MAPS, ...custom, ...mapped, ...fromMatches])];
     }
 
     function getRatingClass(rating) {
@@ -698,27 +713,46 @@
     }
 
     async function loadFromCloud() {
+      let cloudState = null;
       try {
         const res = await fetch("/api/state", { cache: "no-store" });
         if (!res.ok) throw new Error();
         const data = await res.json();
         if (data && typeof data === "object") {
-          state = normalizeState(data);
-          localStorage.setItem(BACKUP_KEY, JSON.stringify(state));
+          cloudState = normalizeState(data);
         }
-      } catch {
-        const raw = localStorage.getItem(BACKUP_KEY);
-        if (raw) {
-          try {
-            state = normalizeState(JSON.parse(raw));
-          } catch {}
-        }
+      } catch {}
+
+      let localState = null;
+      const raw = localStorage.getItem(BACKUP_KEY);
+      if (raw) {
+        try { localState = normalizeState(JSON.parse(raw)); } catch {}
       }
+
+      if (cloudState && localState) {
+        const mergedMaps = { ...localState.maps, ...cloudState.maps };
+        const mergedCustomMaps = [...new Set([
+          ...localState.customMaps,
+          ...cloudState.customMaps,
+          ...Object.keys(mergedMaps).filter(name => !DEFAULT_MAPS.includes(name))
+        ])];
+        state = {
+          ...cloudState,
+          maps: mergedMaps,
+          customMaps: mergedCustomMaps
+        };
+      } else if (cloudState) {
+        state = cloudState;
+      } else if (localState) {
+        state = localState;
+      }
+
+      localStorage.setItem(BACKUP_KEY, JSON.stringify(state));
       renderAll();
     }
 
     async function saveToCloud() {
-      state.maps = normalizeMaps(state.maps);
+      state = normalizeState(state);
       localStorage.setItem(BACKUP_KEY, JSON.stringify(state));
       if (!isAdmin || !adminPassword) return;
       try {
@@ -1128,7 +1162,8 @@
     }
 
     async function deleteCustomMap(name) {
-      delete state.maps[name];
+      if (state.maps && typeof state.maps === "object") delete state.maps[name];
+      state.customMaps = (state.customMaps || []).filter(x => x !== name);
       renderAll();
       await saveToCloud();
     }
@@ -1138,7 +1173,13 @@
       const img = document.getElementById("mapImgInput").value.trim();
       if (!name) return showToast("Введи название карты");
       if (!state.maps || typeof state.maps !== "object") state.maps = {};
+      if (!Array.isArray(state.customMaps)) state.customMaps = [];
+
       state.maps[name] = img;
+      if (!DEFAULT_MAPS.includes(name) && !state.customMaps.includes(name)) {
+        state.customMaps.push(name);
+      }
+
       document.getElementById("mapNameInput").value = "";
       document.getElementById("mapImgInput").value = "";
       renderAll();
