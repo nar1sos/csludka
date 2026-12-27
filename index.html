@@ -784,7 +784,7 @@
           if (won) pl.wins += 1;
 
           const kdMatch = d > 0 ? (k / d).toFixed(2) : k.toFixed(2);
-          const rating = Math.max(0.2, ((k / Math.max(1, d)) * 0.52 + (adr / 110) * 0.56)).toFixed(2);
+          const rating = Math.max(0.2, (Math.sqrt(k / Math.max(1, d)) * 0.58 + (adr / 110) * 0.48)).toFixed(2);
 
           pl.history.push({
             id: m.id, date: m.dateLabel || "Матч", map: m.map, score: `${m.scoreA} : ${m.scoreB}`,
