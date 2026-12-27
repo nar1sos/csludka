@@ -17,7 +17,10 @@ export default async function handler(req, res) {
     return res.status(200).json({
       profiles: rec.profiles || {},
       leaderboardIds: Array.isArray(rec.leaderboardIds) ? rec.leaderboardIds : [],
-      matches: Array.isArray(rec.matches) ? rec.matches : []
+      manualOrderIds: Array.isArray(rec.manualOrderIds) ? rec.manualOrderIds : [],
+      matches: Array.isArray(rec.matches) ? rec.matches : [],
+      maps: rec.maps && typeof rec.maps === "object" ? rec.maps : {},
+      customMaps: Array.isArray(rec.customMaps) ? rec.customMaps : []
     });
   }
 
