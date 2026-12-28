@@ -208,6 +208,56 @@
       box-shadow: 0 0 10px rgba(250, 204, 21, 0.2);
     }
 
+    /* Tournaments tab (HLTV-inspired, FACEIT dark theme) */
+    .tournaments-admin-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px 18px; margin-bottom: 16px;
+    }
+    .tournaments-form-grid {
+      display: grid; grid-template-columns: 180px 1fr auto; gap: 10px; align-items: end;
+    }
+    @media (max-width: 720px) { .tournaments-form-grid { grid-template-columns: 1fr; } }
+
+    .tournaments-table-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+    }
+    .t-row {
+      display: grid; grid-template-columns: 132px 1fr auto; align-items: center; gap: 16px;
+      padding: 13px 18px; border-bottom: 1px solid var(--border-soft); font-size: 14px;
+    }
+    .t-row.is-admin { grid-template-columns: 132px 1fr auto auto; }
+    .t-row:last-child { border-bottom: none; }
+    .t-head {
+      background: #101319; color: var(--muted); font-size: 12px; font-weight: 700;
+      padding: 11px 18px; border-bottom: 1px solid var(--border);
+    }
+    .t-row:hover { background: rgba(255, 255, 255, 0.02); }
+
+    .placement-badge {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-width: 96px; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 800;
+      border: 1px solid transparent; font-variant-numeric: tabular-nums;
+    }
+    .placement-badge svg { width: 13px; height: 13px; flex-shrink: 0; }
+    .place-1 {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.26), rgba(217, 119, 6, 0.18));
+      color: #fde047; border-color: rgba(245, 158, 11, 0.45);
+    }
+    .place-2 {
+      background: rgba(148, 163, 184, 0.18);
+      color: #e2e8f0; border-color: rgba(148, 163, 184, 0.35);
+    }
+    .place-3-4 {
+      background: rgba(234, 88, 12, 0.2);
+      color: #fdba74; border-color: rgba(255, 85, 0, 0.42);
+    }
+    .place-other {
+      background: #101319;
+      color: var(--muted); border-color: var(--border);
+    }
+    .t-name { font-weight: 700; color: var(--text); }
+    .t-meta { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
     .admin-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
     @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
@@ -317,6 +367,7 @@
           <div class="subtabs">
             <button class="subtab active" id="subtabOverview">Итоги</button>
             <button class="subtab" id="subtabHistory">История матчей</button>
+            <button class="subtab" id="subtabTournaments">Турниры</button>
           </div>
 
           <div id="tabOverviewContent">
@@ -380,6 +431,40 @@
                 <span>Карта</span>
               </div>
               <div id="pHistoryRows"></div>
+            </div>
+          </div>
+
+          <div id="tabTournamentsContent" class="hidden">
+            <div id="pTournamentAdminBox" class="tournaments-admin-card hidden">
+              <div style="font-size:13px; font-weight:800; margin-bottom:10px;">Добавить турнир игроку</div>
+              <div class="tournaments-form-grid">
+                <div>
+                  <label class="lbl">Место</label>
+                  <select id="tPlacementSelect">
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3-4">3-4</option>
+                    <option value="5-8">5-8</option>
+                    <option value="9-11">9-11</option>
+                    <option value="12-14">12-14</option>
+                    <option value="15-16">15-16</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="lbl">Название турнира</label>
+                  <input type="text" id="tNameInput" placeholder="Например: Noizi Friends Championship Season 2" />
+                </div>
+                <button type="button" id="btnAddTournament" class="btn btn-orange">Добавить</button>
+              </div>
+            </div>
+
+            <div class="tournaments-table-card">
+              <div class="t-row t-head" id="pTournamentsHead">
+                <span>Место</span>
+                <span>Турнир</span>
+                <span class="t-meta" id="pTournamentsCount">0 турниров</span>
+              </div>
+              <div id="pTournamentsRows"></div>
             </div>
           </div>
         </div>
@@ -590,8 +675,9 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const BACKUP_KEY = "faceit_ladder_v7_backup";
+    const BACKUP_KEY = "faceit_ladder_v8_backup";
     const DEFAULT_MAPS = ["Mirage", "Inferno", "Ancient", "Nuke", "Anubis", "Dust2", "Cache"];
+    const TOURNAMENT_PLACEMENTS = ["1", "2", "3-4", "5-8", "9-11", "12-14", "15-16"];
 
     let state = {
       profiles: {},
@@ -605,6 +691,7 @@
     let isAdmin = false;
     let adminPassword = "";
     let activeProfileId = null;
+    let activeProfileTab = "overview";
     let draggedPlayerId = null;
 
     function showToast(msg) {
@@ -647,6 +734,42 @@
       return out;
     }
 
+    function normalizeTournaments(rawList) {
+      if (!Array.isArray(rawList)) return [];
+      return rawList
+        .map(item => {
+          const placement = String(item?.placement || "").trim();
+          const name = String(item?.name || "").trim();
+          if (!name) return null;
+          return {
+            id: String(item?.id || ("t_" + Math.random().toString(36).slice(2, 9))),
+            placement: TOURNAMENT_PLACEMENTS.includes(placement) ? placement : "1",
+            name
+          };
+        })
+        .filter(Boolean);
+    }
+
+    function normalizeProfiles(rawProfiles) {
+      const out = {};
+      if (!rawProfiles || typeof rawProfiles !== "object") return out;
+      for (const [id, prof] of Object.entries(rawProfiles)) {
+        const p = prof && typeof prof === "object" ? prof : {};
+        out[id] = {
+          ...p,
+          id: p.id || id,
+          name: p.name || id,
+          baseElo: Number(p.baseElo) || 1000,
+          country: p.country || "",
+          avatar: p.avatar || "",
+          createdAt: p.createdAt || "",
+          trophies: Array.isArray(p.trophies) ? p.trophies : [],
+          tournaments: normalizeTournaments(p.tournaments)
+        };
+      }
+      return out;
+    }
+
     function normalizeState(raw) {
       const p = raw && typeof raw === "object" ? raw : {};
       const maps = normalizeMaps(p.maps);
@@ -660,7 +783,7 @@
       ])];
 
       return {
-        profiles: p.profiles && typeof p.profiles === "object" ? p.profiles : {},
+        profiles: normalizeProfiles(p.profiles),
         leaderboardIds: Array.isArray(p.leaderboardIds) ? p.leaderboardIds : [],
         manualOrderIds: Array.isArray(p.manualOrderIds) ? p.manualOrderIds : [],
         matches,
@@ -784,6 +907,7 @@
           id, name: prof.name, elo: Number(prof.baseElo) || 1000,
           country: prof.country || "", avatar: prof.avatar || "", createdAt: prof.createdAt || "",
           trophies: Array.isArray(prof.trophies) ? prof.trophies : [],
+          tournaments: normalizeTournaments(prof.tournaments),
           kills: 0, deaths: 0, assists: 0, adrSum: 0, matchesCount: 0, wins: 0, history: []
         };
       }
@@ -794,7 +918,7 @@
           if (!players[pid]) {
             players[pid] = {
               id: pid, name: p.name, elo: 1000, country: "", avatar: "", createdAt: "",
-              trophies: [], kills: 0, deaths: 0, assists: 0, adrSum: 0, matchesCount: 0, wins: 0, history: []
+              trophies: [], tournaments: [], kills: 0, deaths: 0, assists: 0, adrSum: 0, matchesCount: 0, wins: 0, history: []
             };
           }
           if (!state.profiles[pid]) players[pid].name = p.name;
@@ -984,8 +1108,16 @@
       const avatar = document.getElementById("editPlayerAvatar").value.trim();
       const inLb = document.getElementById("editPlayerInLb").checked;
 
-      const prev = state.profiles[id] || { id, trophies: [], createdAt: "" };
-      state.profiles[id] = { ...prev, id, name: nick, baseElo, country, avatar };
+      const prev = state.profiles[id] || { id, trophies: [], tournaments: [], createdAt: "" };
+      state.profiles[id] = {
+        ...prev,
+        id,
+        name: nick,
+        baseElo,
+        country,
+        avatar,
+        tournaments: normalizeTournaments(prev.tournaments)
+      };
 
       if (inLb && !state.leaderboardIds.includes(id)) state.leaderboardIds.push(id);
       if (!inLb) state.leaderboardIds = state.leaderboardIds.filter(x => x !== id);
@@ -995,10 +1127,21 @@
       await saveToCloud();
     };
 
+    function setProfileTab(tab) {
+      activeProfileTab = tab;
+      document.getElementById("subtabOverview").classList.toggle("active", tab === "overview");
+      document.getElementById("subtabHistory").classList.toggle("active", tab === "history");
+      document.getElementById("subtabTournaments").classList.toggle("active", tab === "tournaments");
+      document.getElementById("tabOverviewContent").classList.toggle("hidden", tab !== "overview");
+      document.getElementById("tabHistoryContent").classList.toggle("hidden", tab !== "history");
+      document.getElementById("tabTournamentsContent").classList.toggle("hidden", tab !== "tournaments");
+    }
+
     function openPlayerProfile(id) {
       activeProfileId = id;
       const p = computePlayers()[id];
       if (!p) return;
+      setProfileTab("overview");
       renderProfileView(p);
       showSection("profile");
     }
@@ -1021,6 +1164,88 @@
         }
       }
       return { map: bestMap, count: bestCount };
+    }
+
+    function placementBadgeHtml(placement) {
+      const p = String(placement || "").trim();
+      let cls = "place-other";
+      if (p === "1") cls = "place-1";
+      else if (p === "2") cls = "place-2";
+      else if (p === "3-4") cls = "place-3-4";
+
+      const trophySvg = `
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M6 4h12v3h3a1 1 0 0 1 1 1v1a5 5 0 0 1-4.2 4.93A6.01 6.01 0 0 1 13 17.92V20h3v2H8v-2h3v-2.08a6.01 6.01 0 0 1-4.8-4.05A5 5 0 0 1 2 9V8a1 1 0 0 1 1-1h3V4zm0 5H4v.01A3 3 0 0 0 6 11.8V9zm14 0h-2v2.8A3 3 0 0 0 20 9.01V9z"/>
+        </svg>
+      `;
+      return `<span class="placement-badge ${cls}">${trophySvg}<span>${esc(p)}</span></span>`;
+    }
+
+    function renderProfileTournaments(p) {
+      const adminBox = document.getElementById("pTournamentAdminBox");
+      const head = document.getElementById("pTournamentsHead");
+      const rowsBox = document.getElementById("pTournamentsRows");
+      const countEl = document.getElementById("pTournamentsCount");
+
+      adminBox.classList.toggle("hidden", !isAdmin);
+      head.classList.toggle("is-admin", isAdmin);
+
+      const list = normalizeTournaments(p.tournaments);
+      countEl.textContent = `${list.length} ${list.length === 1 ? "турнир" : list.length < 5 ? "турнира" : "турниров"}`;
+
+      if (!list.length) {
+        rowsBox.innerHTML = `<div class="empty-msg">Турниров пока нет.</div>`;
+        return;
+      }
+
+      rowsBox.innerHTML = list.map((t, idx) => `
+        <div class="t-row ${isAdmin ? "is-admin" : ""}">
+          <div>${placementBadgeHtml(t.placement)}</div>
+          <div class="t-name">${esc(t.name)}</div>
+          <div class="t-meta">#${idx + 1}</div>
+          ${isAdmin ? `<div><button type="button" class="btn btn-danger btn-sm" onclick="removeTournament('${esc(p.id)}', '${esc(t.id)}')">Удалить</button></div>` : ""}
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("btnAddTournament").onclick = async () => {
+      if (!isAdmin || !activeProfileId) return;
+      const placement = document.getElementById("tPlacementSelect").value;
+      const name = document.getElementById("tNameInput").value.trim();
+      if (!TOURNAMENT_PLACEMENTS.includes(placement)) return showToast("Выбери место из списка");
+      if (!name) return showToast("Введи название турнира");
+
+      const pl = computePlayers()[activeProfileId];
+      const prev = state.profiles[activeProfileId] || {
+        id: activeProfileId,
+        name: pl?.name || activeProfileId,
+        baseElo: pl?.elo || 1000,
+        country: pl?.country || "",
+        avatar: pl?.avatar || "",
+        createdAt: pl?.createdAt || "",
+        trophies: pl?.trophies || [],
+        tournaments: []
+      };
+
+      const tournaments = normalizeTournaments(prev.tournaments);
+      tournaments.unshift({
+        id: "t_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        placement,
+        name
+      });
+
+      state.profiles[activeProfileId] = { ...prev, tournaments };
+      document.getElementById("tNameInput").value = "";
+      renderAll();
+      await saveToCloud();
+    };
+
+    async function removeTournament(pid, tournamentId) {
+      if (!isAdmin || !state.profiles[pid]) return;
+      state.profiles[pid].tournaments = normalizeTournaments(state.profiles[pid].tournaments)
+        .filter(t => t.id !== tournamentId);
+      renderAll();
+      await saveToCloud();
     }
 
     function renderProfileView(p) {
@@ -1129,6 +1354,8 @@
             `;
           }).join("")
         : `<div class="empty-msg">Матчей пока нет.</div>`;
+
+      renderProfileTournaments(p);
     }
 
     function renderAdminMaps() {
@@ -1218,7 +1445,7 @@
       if (!title || !image) return showToast("Укажи название и URL картинки трофея");
       if (!state.profiles[pid]) {
         const pl = computePlayers()[pid];
-        state.profiles[pid] = { id: pid, name: pl?.name || pid, baseElo: pl?.elo || 1000, country: pl?.country || "", avatar: pl?.avatar || "", trophies: [] };
+        state.profiles[pid] = { id: pid, name: pl?.name || pid, baseElo: pl?.elo || 1000, country: pl?.country || "", avatar: pl?.avatar || "", trophies: [], tournaments: [] };
       }
       state.profiles[pid].trophies.push({ title, image });
       document.getElementById("trophyTitleInput").value = "";
@@ -1315,8 +1542,9 @@
       const createdAt = state.profiles[id]?.createdAt ||
         new Date().toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" });
       const trophies = state.profiles[id]?.trophies || [];
+      const tournaments = normalizeTournaments(state.profiles[id]?.tournaments);
 
-      state.profiles[id] = { id, name: nick, baseElo, country, avatar, createdAt, trophies };
+      state.profiles[id] = { id, name: nick, baseElo, country, avatar, createdAt, trophies, tournaments };
       if (inLb && !state.leaderboardIds.includes(id)) state.leaderboardIds.push(id);
       if (inLb && !state.manualOrderIds.includes(id)) state.manualOrderIds.push(id);
 
@@ -1414,18 +1642,9 @@
     document.getElementById("navAdmin").onclick = () => showSection("admin");
     document.getElementById("btnBackToLb").onclick = () => showSection("leaderboard");
 
-    document.getElementById("subtabOverview").onclick = () => {
-      document.getElementById("subtabOverview").classList.add("active");
-      document.getElementById("subtabHistory").classList.remove("active");
-      document.getElementById("tabOverviewContent").classList.remove("hidden");
-      document.getElementById("tabHistoryContent").classList.add("hidden");
-    };
-    document.getElementById("subtabHistory").onclick = () => {
-      document.getElementById("subtabHistory").classList.add("active");
-      document.getElementById("subtabOverview").classList.remove("active");
-      document.getElementById("tabHistoryContent").classList.remove("hidden");
-      document.getElementById("tabOverviewContent").classList.add("hidden");
-    };
+    document.getElementById("subtabOverview").onclick = () => setProfileTab("overview");
+    document.getElementById("subtabHistory").onclick = () => setProfileTab("history");
+    document.getElementById("subtabTournaments").onclick = () => setProfileTab("tournaments");
 
     document.getElementById("btnAdminAuth").onclick = async () => {
       const pass = document.getElementById("adminPassInput").value;
