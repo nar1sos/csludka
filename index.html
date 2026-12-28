@@ -110,7 +110,7 @@
     .profile-nick { font-size: 20px; font-weight: 800; margin-bottom: 10px; }
     .profile-meta-line { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
 
-    .subtabs { display: flex; gap: 24px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+    .subtabs { display: flex; gap: 24px; border-bottom: 1px solid var(--border); margin-bottom: 20px; flex-wrap: wrap; }
     .subtab {
       background: none; border: none; color: var(--muted); font-size: 14px; font-weight: 700;
       padding: 10px 2px; cursor: pointer; position: relative;
@@ -207,6 +207,22 @@
       border: 1px solid rgba(250, 204, 21, 0.45);
       box-shadow: 0 0 10px rgba(250, 204, 21, 0.2);
     }
+
+    /* Profile Maps tab */
+    .p-map-cell { display: inline-flex; align-items: center; gap: 12px; }
+    .p-map-img {
+      width: 76px; height: 44px; border-radius: 7px; object-fit: cover;
+      border: 1px solid var(--border); background: #181c25; flex-shrink: 0;
+    }
+    .p-map-ph {
+      width: 76px; height: 44px; border-radius: 7px; border: 1px solid var(--border);
+      background: #181c25; display: grid; place-items: center; font-size: 11px; color: var(--dim); flex-shrink: 0;
+    }
+    .p-map-bar {
+      width: 100%; max-width: 190px; height: 8px; border-radius: 999px;
+      background: #101319; border: 1px solid var(--border); overflow: hidden; margin-left: auto;
+    }
+    .p-map-bar > div { height: 100%; background: linear-gradient(90deg, #ff5500, #ff8533); }
 
     .tournaments-admin-card {
       background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
@@ -367,6 +383,7 @@
             <button class="subtab active" id="subtabOverview">Итоги</button>
             <button class="subtab" id="subtabHistory">История матчей</button>
             <button class="subtab" id="subtabTournaments">Турниры</button>
+            <button class="subtab" id="subtabMaps">Карты</button>
           </div>
 
           <div id="tabOverviewContent">
@@ -468,6 +485,24 @@
                 <span class="t-meta" id="pTournamentsCount">0 турниров</span>
               </div>
               <div id="pTournamentsRows"></div>
+            </div>
+          </div>
+
+          <div id="tabMapsContent" class="hidden">
+            <div class="lb-table-card">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:70px;">#</th>
+                    <th>Карта</th>
+                    <th class="center" style="width:110px;">Матчей</th>
+                    <th class="center" style="width:110px;">Побед</th>
+                    <th class="center" style="width:110px;">Винрейт</th>
+                    <th class="right" style="width:220px;">Частота</th>
+                  </tr>
+                </thead>
+                <tbody id="pMapsRows"></tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -678,9 +713,8 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const BACKUP_KEY = "faceit_ladder_v9_backup";
+    const BACKUP_KEY = "faceit_ladder_v11_backup";
     const DEFAULT_MAPS = ["Mirage", "Inferno", "Ancient", "Nuke", "Anubis", "Dust2", "Cache"];
-    const TOURNAMENT_PLACEMENTS = ["1", "2", "3-4", "5-8", "9-11", "12-14", "15-16"];
 
     let state = {
       profiles: {},
@@ -1135,9 +1169,12 @@
       document.getElementById("subtabOverview").classList.toggle("active", tab === "overview");
       document.getElementById("subtabHistory").classList.toggle("active", tab === "history");
       document.getElementById("subtabTournaments").classList.toggle("active", tab === "tournaments");
+      document.getElementById("subtabMaps").classList.toggle("active", tab === "maps");
+
       document.getElementById("tabOverviewContent").classList.toggle("hidden", tab !== "overview");
       document.getElementById("tabHistoryContent").classList.toggle("hidden", tab !== "history");
       document.getElementById("tabTournamentsContent").classList.toggle("hidden", tab !== "tournaments");
+      document.getElementById("tabMapsContent").classList.toggle("hidden", tab !== "maps");
     }
 
     function openPlayerProfile(id) {
@@ -1209,6 +1246,57 @@
           ${isAdmin ? `<div><button type="button" class="btn btn-danger btn-sm" onclick="removeTournament('${esc(p.id)}', '${esc(t.id)}')">Удалить</button></div>` : ""}
         </div>
       `).join("");
+    }
+
+    function renderProfileMaps(p) {
+      const tbody = document.getElementById("pMapsRows");
+      if (!tbody) return;
+
+      const stats = new Map();
+      for (const name of getMapNames()) {
+        stats.set(name, { name, matches: 0, wins: 0 });
+      }
+
+      for (const h of (p.history || [])) {
+        const name = String(h.map || "").trim();
+        if (!name) continue;
+        const cur = stats.get(name) || { name, matches: 0, wins: 0 };
+        cur.matches += 1;
+        if (h.won) cur.wins += 1;
+        stats.set(name, cur);
+      }
+
+      const rows = [...stats.values()]
+        .sort((a, b) => b.matches - a.matches || b.wins - a.wins || a.name.localeCompare(b.name));
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-msg">Карт пока нет.</td></tr>`;
+        return;
+      }
+
+      const maxMatches = Math.max(1, ...rows.map(r => r.matches));
+      tbody.innerHTML = rows.map((r, i) => {
+        const img = (state.maps || {})[r.name];
+        const wr = r.matches > 0 ? Math.round((r.wins / r.matches) * 100) : 0;
+        const barPct = r.matches > 0 ? Math.max(5, Math.round((r.matches / maxMatches) * 100)) : 0;
+        return `
+          <tr>
+            <td><strong>${i + 1}</strong></td>
+            <td>
+              <div class="p-map-cell">
+                ${img
+                  ? `<img class="p-map-img" src="${esc(img)}" alt="${esc(r.name)}" />`
+                  : `<div class="p-map-ph">нет фото</div>`}
+                <strong>${esc(r.name)}</strong>
+              </div>
+            </td>
+            <td class="center"><strong>${r.matches}</strong></td>
+            <td class="center">${r.wins}</td>
+            <td class="center" style="color:var(--muted);">${r.matches ? wr + "%" : "—"}</td>
+            <td class="right"><div class="p-map-bar"><div style="width:${barPct}%;"></div></div></td>
+          </tr>
+        `;
+      }).join("");
     }
 
     document.getElementById("btnAddTournament").onclick = async () => {
@@ -1361,6 +1449,7 @@
         : `<div class="empty-msg">Матчей пока нет.</div>`;
 
       renderProfileTournaments(p);
+      renderProfileMaps(p);
     }
 
     function renderAdminMaps() {
@@ -1650,6 +1739,7 @@
     document.getElementById("subtabOverview").onclick = () => setProfileTab("overview");
     document.getElementById("subtabHistory").onclick = () => setProfileTab("history");
     document.getElementById("subtabTournaments").onclick = () => setProfileTab("tournaments");
+    document.getElementById("subtabMaps").onclick = () => setProfileTab("maps");
 
     document.getElementById("btnAdminAuth").onclick = async () => {
       const pass = document.getElementById("adminPassInput").value;
