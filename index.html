@@ -208,15 +208,14 @@
       box-shadow: 0 0 10px rgba(250, 204, 21, 0.2);
     }
 
-    /* Tournaments tab (HLTV-inspired, FACEIT dark theme) */
     .tournaments-admin-card {
       background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
       padding: 16px 18px; margin-bottom: 16px;
     }
     .tournaments-form-grid {
-      display: grid; grid-template-columns: 180px 1fr auto; gap: 10px; align-items: end;
+      display: grid; grid-template-columns: 140px 180px 1fr auto; gap: 10px; align-items: end;
     }
-    @media (max-width: 720px) { .tournaments-form-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 820px) { .tournaments-form-grid { grid-template-columns: 1fr; } }
 
     .tournaments-table-card {
       background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
@@ -439,7 +438,7 @@
               <div style="font-size:13px; font-weight:800; margin-bottom:10px;">Добавить турнир игроку</div>
               <div class="tournaments-form-grid">
                 <div>
-                  <label class="lbl">Место</label>
+                  <label class="lbl">Место из списка</label>
                   <select id="tPlacementSelect">
                     <option value="1">1</option>
                     <option value="2">2</option>
@@ -449,6 +448,10 @@
                     <option value="12-14">12-14</option>
                     <option value="15-16">15-16</option>
                   </select>
+                </div>
+                <div>
+                  <label class="lbl">Своё место (текстом)</label>
+                  <input type="text" id="tPlacementCustomInput" placeholder="Напр: 17-20 или Top 1" />
                 </div>
                 <div>
                   <label class="lbl">Название турнира</label>
@@ -675,7 +678,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const BACKUP_KEY = "faceit_ladder_v8_backup";
+    const BACKUP_KEY = "faceit_ladder_v9_backup";
     const DEFAULT_MAPS = ["Mirage", "Inferno", "Ancient", "Nuke", "Anubis", "Dust2", "Cache"];
     const TOURNAMENT_PLACEMENTS = ["1", "2", "3-4", "5-8", "9-11", "12-14", "15-16"];
 
@@ -743,7 +746,7 @@
           if (!name) return null;
           return {
             id: String(item?.id || ("t_" + Math.random().toString(36).slice(2, 9))),
-            placement: TOURNAMENT_PLACEMENTS.includes(placement) ? placement : "1",
+            placement: placement || "1",
             name
           };
         })
@@ -1210,9 +1213,10 @@
 
     document.getElementById("btnAddTournament").onclick = async () => {
       if (!isAdmin || !activeProfileId) return;
-      const placement = document.getElementById("tPlacementSelect").value;
+      const customPlacement = document.getElementById("tPlacementCustomInput").value.trim();
+      const selectPlacement = document.getElementById("tPlacementSelect").value;
+      const placement = customPlacement || selectPlacement;
       const name = document.getElementById("tNameInput").value.trim();
-      if (!TOURNAMENT_PLACEMENTS.includes(placement)) return showToast("Выбери место из списка");
       if (!name) return showToast("Введи название турнира");
 
       const pl = computePlayers()[activeProfileId];
@@ -1235,6 +1239,7 @@
       });
 
       state.profiles[activeProfileId] = { ...prev, tournaments };
+      document.getElementById("tPlacementCustomInput").value = "";
       document.getElementById("tNameInput").value = "";
       renderAll();
       await saveToCloud();
