@@ -110,7 +110,7 @@
     .profile-nick { font-size: 20px; font-weight: 800; margin-bottom: 10px; }
     .profile-meta-line { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
 
-    .subtabs { display: flex; gap: 24px; border-bottom: 1px solid var(--border); margin-bottom: 20px; flex-wrap: wrap; }
+    .subtabs { display: flex; gap: 22px; border-bottom: 1px solid var(--border); margin-bottom: 20px; flex-wrap: wrap; }
     .subtab {
       background: none; border: none; color: var(--muted); font-size: 14px; font-weight: 700;
       padding: 10px 2px; cursor: pointer; position: relative;
@@ -277,6 +277,62 @@
     .t-name { font-weight: 700; color: var(--text); }
     .t-meta { font-size: 12px; color: var(--muted); white-space: nowrap; }
 
+    /* Tournament Stats (HLTV/FACEIT style) */
+    .tstats-form-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: end;
+    }
+    @media (max-width: 960px) { .tstats-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .tstats-form-grid { grid-template-columns: 1fr; } }
+
+    .tstats-table-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow-x: auto;
+    }
+    .tstats-table { width: 100%; border-collapse: collapse; min-width: 740px; }
+    .tstats-table th {
+      background: #101319; color: var(--muted); font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.4px; padding: 11px 14px; border-bottom: 1px solid var(--border);
+    }
+    .tstats-table td {
+      padding: 12px 14px; border-bottom: 1px solid var(--border-soft); font-size: 13px; vertical-align: middle;
+    }
+    .tstats-table tr:last-child td { border-bottom: none; }
+    .tstats-table tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
+
+    .tstat-event { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .tstat-logo {
+      width: 24px; height: 24px; border-radius: 6px; object-fit: contain;
+      background: #101319; border: 1px solid var(--border); padding: 2px; flex-shrink: 0;
+    }
+    .tstat-logo-ph {
+      width: 24px; height: 24px; border-radius: 6px; background: #101319; border: 1px solid var(--border);
+      display: grid; place-items: center; font-size: 10px; font-weight: 800; color: var(--dim); flex-shrink: 0;
+    }
+    .tstat-team { display: inline-flex; align-items: center; gap: 8px; }
+    .tstat-team-logo {
+      width: 22px; height: 22px; border-radius: 5px; object-fit: contain;
+      background: #101319; border: 1px solid var(--border); padding: 2px; flex-shrink: 0;
+    }
+    .tstat-place { color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .tstat-rating { font-weight: 800; font-variant-numeric: tabular-nums; }
+    .tstat-rating.hi { color: var(--green-bright); }
+    .tstat-rating.gold { color: #fde047; }
+    .tstat-rating.mid { color: #cbd5e1; }
+    .tstat-rating.lo { color: var(--red-bright); }
+
+    .award-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 3px 9px; border-radius: 5px; font-size: 11px; font-weight: 900; letter-spacing: 0.4px;
+    }
+    .award-mvp {
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.28), rgba(245, 158, 11, 0.16));
+      color: #fde047; border: 1px solid rgba(250, 204, 21, 0.55);
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.18);
+    }
+    .award-evp {
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+
     .admin-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
     @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
@@ -387,6 +443,7 @@
             <button class="subtab active" id="subtabOverview">Итоги</button>
             <button class="subtab" id="subtabHistory">История матчей</button>
             <button class="subtab" id="subtabTournaments">Турниры</button>
+            <button class="subtab" id="subtabTournamentStats">Статистика на турнирах</button>
             <button class="subtab" id="subtabMaps">Карты</button>
           </div>
 
@@ -493,6 +550,70 @@
             </div>
           </div>
 
+          <div id="tabTournamentStatsContent" class="hidden">
+            <div id="pTournamentStatsAdminBox" class="tournaments-admin-card hidden">
+              <div style="font-size:13px; font-weight:800; margin-bottom:12px;">Добавить статистику на турнире</div>
+              <div class="tstats-form-grid">
+                <div>
+                  <label class="lbl">Название турнира</label>
+                  <input type="text" id="tsEventInput" placeholder="BLAST Bounty / IEM Katowice" />
+                </div>
+                <div>
+                  <label class="lbl">URL картинки турнира</label>
+                  <input type="text" id="tsEventLogoInput" placeholder="https://..." />
+                </div>
+                <div>
+                  <label class="lbl">Команда</label>
+                  <input type="text" id="tsTeamInput" placeholder="Falcons / Spirit" />
+                </div>
+                <div>
+                  <label class="lbl">URL лого команды</label>
+                  <input type="text" id="tsTeamLogoInput" placeholder="https://..." />
+                </div>
+                <div>
+                  <label class="lbl">Место (опционально)</label>
+                  <input type="text" id="tsPlacementInput" placeholder="1st / 2nd / 3-4th" />
+                </div>
+                <div>
+                  <label class="lbl">Рейтинг</label>
+                  <input type="number" id="tsRatingInput" step="0.01" min="0" max="5" placeholder="1.32" />
+                </div>
+                <div>
+                  <label class="lbl">Награда</label>
+                  <select id="tsAwardSelect">
+                    <option value="">Ничего</option>
+                    <option value="MVP">MVP</option>
+                    <option value="EVP">EVP</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="lbl">ADR (опционально)</label>
+                  <input type="number" id="tsAdrInput" step="0.1" min="0" placeholder="86.7" />
+                </div>
+              </div>
+              <div style="margin-top:12px; display:flex; justify-content:flex-end;">
+                <button type="button" id="btnAddTournamentStat" class="btn btn-orange">Добавить запись</button>
+              </div>
+            </div>
+
+            <div class="tstats-table-card">
+              <table class="tstats-table">
+                <thead>
+                  <tr>
+                    <th>Турнир</th>
+                    <th>Команда</th>
+                    <th class="center">Место</th>
+                    <th class="center">Рейтинг</th>
+                    <th class="center">ADR</th>
+                    <th class="center">Награда</th>
+                    <th id="thTsDel" class="right hidden" style="width:90px;"></th>
+                  </tr>
+                </thead>
+                <tbody id="pTournamentStatsRows"></tbody>
+              </table>
+            </div>
+          </div>
+
           <div id="tabMapsContent" class="hidden">
             <div class="lb-table-card">
               <table>
@@ -596,23 +717,32 @@
         </div>
 
         <div class="admin-card">
-          <h3 style="font-size:15px; margin-bottom:14px;">Добавить трофей за сезон игроку</h3>
+          <h3 style="font-size:15px; margin-bottom:14px;">Индивидуальные Награды</h3>
+          <div class="grid-2" style="margin-bottom:12px;">
+            <div>
+              <label class="lbl">Заголовок линии в профиле</label>
+              <input type="text" id="seasonTrophiesTitleInput" placeholder="Индивидуальные Награды" />
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+              <button id="btnSaveSeasonTrophiesTitle" class="btn btn-sm" type="button">Сохранить заголовок</button>
+            </div>
+          </div>
           <div class="grid-3">
             <div>
               <label class="lbl">Игрок из лидерборда</label>
               <select id="seasonTrophyPlayerSelect"></select>
             </div>
             <div>
-              <label class="lbl">Название трофея за сезон</label>
-              <input type="text" id="seasonTrophyTitleInput" placeholder="Чемпион первого сезона" />
+              <label class="lbl">Название награды</label>
+              <input type="text" id="seasonTrophyTitleInput" placeholder="Игрок месяца (декабрь 2026)" />
             </div>
             <div>
-              <label class="lbl">URL картинки трофея</label>
+              <label class="lbl">URL картинки награды</label>
               <input type="text" id="seasonTrophyImgInput" placeholder="https://..." />
             </div>
           </div>
           <div style="margin-top:12px; display:flex; justify-content:flex-end;">
-            <button id="btnAddSeasonTrophy" class="btn btn-orange btn-sm">Выдать сезонный трофей</button>
+            <button id="btnAddSeasonTrophy" class="btn btn-orange btn-sm">Выдать награду</button>
           </div>
           <div id="adminSeasonTrophiesList" style="margin-top:14px;"></div>
         </div>
@@ -747,7 +877,7 @@
         <button id="btnCloseSeasonModal" class="btn btn-sm">✕</button>
       </div>
       <p style="font-size:13px; color:var(--muted); line-height:1.5; margin-bottom:18px;">
-        Все матчи текущего сезона будут удалены, а всем игрокам снова выдастся <strong>4 уровень скилла</strong> (901 ELO). Трофеи и трофеи за сезон сохранятся.
+        Все матчи текущего сезона будут удалены, а всем игрокам снова выдастся <strong>4 уровень скилла</strong> (901 ELO). Трофеи и индивидуальные награды сохранятся.
       </p>
       <div style="display:flex; justify-content:flex-end; gap:10px;">
         <button id="btnSeasonNo" class="btn">Нет</button>
@@ -760,12 +890,14 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const BACKUP_KEY = "faceit_ladder_v12_backup";
+    const BACKUP_KEY = "faceit_ladder_v14_backup";
     const DEFAULT_MAPS = ["Mirage", "Inferno", "Ancient", "Nuke", "Anubis", "Dust2", "Cache"];
     const LEVEL_4_ELO = 901;
+    const DEFAULT_SEASON_TROPHIES_TITLE = "Индивидуальные Награды";
 
     let state = {
       seasonNumber: 1,
+      seasonTrophiesTitle: DEFAULT_SEASON_TROPHIES_TITLE,
       profiles: {},
       leaderboardIds: [],
       manualOrderIds: [],
@@ -836,6 +968,31 @@
         .filter(Boolean);
     }
 
+    function normalizeTournamentStats(rawList) {
+      if (!Array.isArray(rawList)) return [];
+      return rawList
+        .map(item => {
+          const eventName = String(item?.eventName || "").trim();
+          if (!eventName) return null;
+          const awardRaw = String(item?.award || "").trim().toUpperCase();
+          const award = (awardRaw === "MVP" || awardRaw === "EVP") ? awardRaw : "";
+          const ratingNum = Number(item?.rating);
+          const adrNum = Number(item?.adr);
+          return {
+            id: String(item?.id || ("ts_" + Math.random().toString(36).slice(2, 9))),
+            eventName,
+            eventLogo: String(item?.eventLogo || "").trim(),
+            teamName: String(item?.teamName || "").trim(),
+            teamLogo: String(item?.teamLogo || "").trim(),
+            placement: String(item?.placement || "").trim(),
+            rating: Number.isFinite(ratingNum) && item?.rating !== "" ? ratingNum.toFixed(2) : "—",
+            adr: Number.isFinite(adrNum) && item?.adr !== "" && item?.adr != null ? adrNum.toFixed(1) : "—",
+            award
+          };
+        })
+        .filter(Boolean);
+    }
+
     function normalizeTrophies(rawList) {
       if (!Array.isArray(rawList)) return [];
       return rawList
@@ -863,7 +1020,8 @@
           createdAt: p.createdAt || "",
           trophies: normalizeTrophies(p.trophies),
           seasonTrophies: normalizeTrophies(p.seasonTrophies),
-          tournaments: normalizeTournaments(p.tournaments)
+          tournaments: normalizeTournaments(p.tournaments),
+          tournamentStats: normalizeTournamentStats(p.tournamentStats)
         };
       }
       return out;
@@ -881,8 +1039,14 @@
         ...matches.map(m => String(m?.map || "").trim()).filter(name => name && !DEFAULT_MAPS.includes(name))
       ])];
 
+      const rawTitle = String(p.seasonTrophiesTitle ?? "").trim();
+      const seasonTrophiesTitle = (!rawTitle || rawTitle === "Трофеи за сезон")
+        ? DEFAULT_SEASON_TROPHIES_TITLE
+        : rawTitle;
+
       return {
         seasonNumber: Math.max(1, Number(p.seasonNumber) || 1),
+        seasonTrophiesTitle,
         profiles: normalizeProfiles(p.profiles),
         leaderboardIds: Array.isArray(p.leaderboardIds) ? p.leaderboardIds : [],
         manualOrderIds: Array.isArray(p.manualOrderIds) ? p.manualOrderIds : [],
@@ -905,6 +1069,15 @@
       if (r >= 1.10) return "";
       if (r >= 0.90) return "mid";
       return "low";
+    }
+
+    function getTournamentRatingClass(rating) {
+      const r = Number(rating);
+      if (!Number.isFinite(r)) return "mid";
+      if (r >= 1.40) return "gold";
+      if (r >= 1.10) return "hi";
+      if (r >= 0.95) return "mid";
+      return "lo";
     }
 
     function getSkillInfo(elo) {
@@ -961,6 +1134,7 @@
         ])];
         state = {
           ...cloudState,
+          seasonTrophiesTitle: cloudState.seasonTrophiesTitle || localState.seasonTrophiesTitle || DEFAULT_SEASON_TROPHIES_TITLE,
           maps: mergedMaps,
           customMaps: mergedCustomMaps
         };
@@ -1009,6 +1183,7 @@
           trophies: normalizeTrophies(prof.trophies),
           seasonTrophies: normalizeTrophies(prof.seasonTrophies),
           tournaments: normalizeTournaments(prof.tournaments),
+          tournamentStats: normalizeTournamentStats(prof.tournamentStats),
           kills: 0, deaths: 0, assists: 0, adrSum: 0, matchesCount: 0, wins: 0, history: []
         };
       }
@@ -1019,7 +1194,8 @@
           if (!players[pid]) {
             players[pid] = {
               id: pid, name: p.name, elo: 1000, country: "", avatar: "", createdAt: "",
-              trophies: [], seasonTrophies: [], tournaments: [], kills: 0, deaths: 0, assists: 0, adrSum: 0, matchesCount: 0, wins: 0, history: []
+              trophies: [], seasonTrophies: [], tournaments: [], tournamentStats: [],
+              kills: 0, deaths: 0, assists: 0, adrSum: 0, matchesCount: 0, wins: 0, history: []
             };
           }
           if (!state.profiles[pid]) players[pid].name = p.name;
@@ -1076,6 +1252,11 @@
       document.getElementById("btnLbAddPlayer").classList.toggle("hidden", !isAdmin);
       document.getElementById("thLbDel").classList.toggle("hidden", !isAdmin);
       document.getElementById("adminSeasonLabel").textContent = `Сезон #${state.seasonNumber || 1}`;
+
+      const titleInput = document.getElementById("seasonTrophiesTitleInput");
+      if (titleInput && document.activeElement !== titleInput) {
+        titleInput.value = state.seasonTrophiesTitle || DEFAULT_SEASON_TROPHIES_TITLE;
+      }
 
       renderLeaderboard(players);
       renderAdminPlayers(players);
@@ -1211,7 +1392,7 @@
       const avatar = document.getElementById("editPlayerAvatar").value.trim();
       const inLb = document.getElementById("editPlayerInLb").checked;
 
-      const prev = state.profiles[id] || { id, trophies: [], seasonTrophies: [], tournaments: [], createdAt: "" };
+      const prev = state.profiles[id] || { id, trophies: [], seasonTrophies: [], tournaments: [], tournamentStats: [], createdAt: "" };
       state.profiles[id] = {
         ...prev,
         id,
@@ -1219,7 +1400,8 @@
         baseElo,
         country,
         avatar,
-        tournaments: normalizeTournaments(prev.tournaments)
+        tournaments: normalizeTournaments(prev.tournaments),
+        tournamentStats: normalizeTournamentStats(prev.tournamentStats)
       };
 
       if (inLb && !state.leaderboardIds.includes(id)) state.leaderboardIds.push(id);
@@ -1264,11 +1446,13 @@
       document.getElementById("subtabOverview").classList.toggle("active", tab === "overview");
       document.getElementById("subtabHistory").classList.toggle("active", tab === "history");
       document.getElementById("subtabTournaments").classList.toggle("active", tab === "tournaments");
+      document.getElementById("subtabTournamentStats").classList.toggle("active", tab === "tournamentStats");
       document.getElementById("subtabMaps").classList.toggle("active", tab === "maps");
 
       document.getElementById("tabOverviewContent").classList.toggle("hidden", tab !== "overview");
       document.getElementById("tabHistoryContent").classList.toggle("hidden", tab !== "history");
       document.getElementById("tabTournamentsContent").classList.toggle("hidden", tab !== "tournaments");
+      document.getElementById("tabTournamentStatsContent").classList.toggle("hidden", tab !== "tournamentStats");
       document.getElementById("tabMapsContent").classList.toggle("hidden", tab !== "maps");
     }
 
@@ -1343,6 +1527,119 @@
       `).join("");
     }
 
+    function renderProfileTournamentStats(p) {
+      const adminBox = document.getElementById("pTournamentStatsAdminBox");
+      const thDel = document.getElementById("thTsDel");
+      const tbody = document.getElementById("pTournamentStatsRows");
+
+      adminBox.classList.toggle("hidden", !isAdmin);
+      thDel.classList.toggle("hidden", !isAdmin);
+
+      const list = normalizeTournamentStats(p.tournamentStats);
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="${isAdmin ? 7 : 6}" class="empty-msg">Статистики на турнирах пока нет.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(row => {
+        const rCls = getTournamentRatingClass(row.rating);
+        const awardHtml = row.award === "MVP"
+          ? `<span class="award-badge award-mvp">MVP</span>`
+          : row.award === "EVP"
+            ? `<span class="award-badge award-evp">EVP</span>`
+            : `<span style="color:var(--dim);">—</span>`;
+
+        return `
+          <tr>
+            <td>
+              <div class="tstat-event">
+                ${row.eventLogo
+                  ? `<img class="tstat-logo" src="${esc(row.eventLogo)}" alt="${esc(row.eventName)}" />`
+                  : `<div class="tstat-logo-ph">${esc(row.eventName.slice(0, 2).toUpperCase())}</div>`}
+                <span>${esc(row.eventName)}</span>
+              </div>
+            </td>
+            <td>
+              <div class="tstat-team">
+                ${row.teamLogo
+                  ? `<img class="tstat-team-logo" src="${esc(row.teamLogo)}" alt="${esc(row.teamName)}" />`
+                  : ""}
+                <span>${esc(row.teamName || "—")}</span>
+              </div>
+            </td>
+            <td class="center"><span class="tstat-place">${esc(row.placement || "—")}</span></td>
+            <td class="center"><span class="tstat-rating ${rCls}">${esc(row.rating)}</span></td>
+            <td class="center" style="color:var(--muted);">${esc(row.adr)}</td>
+            <td class="center">${awardHtml}</td>
+            ${isAdmin ? `<td class="right"><button type="button" class="btn btn-danger btn-sm" onclick="removeTournamentStat('${esc(p.id)}', '${esc(row.id)}')">✕</button></td>` : ""}
+          </tr>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("btnAddTournamentStat").onclick = async () => {
+      if (!isAdmin || !activeProfileId) return;
+      const eventName = document.getElementById("tsEventInput").value.trim();
+      if (!eventName) return showToast("Введи название турнира");
+
+      const eventLogo = document.getElementById("tsEventLogoInput").value.trim();
+      const teamName = document.getElementById("tsTeamInput").value.trim();
+      const teamLogo = document.getElementById("tsTeamLogoInput").value.trim();
+      const placement = document.getElementById("tsPlacementInput").value.trim();
+      const ratingRaw = document.getElementById("tsRatingInput").value.trim();
+      const award = document.getElementById("tsAwardSelect").value;
+      const adrRaw = document.getElementById("tsAdrInput").value.trim();
+
+      const pl = computePlayers()[activeProfileId];
+      const prev = state.profiles[activeProfileId] || {
+        id: activeProfileId,
+        name: pl?.name || activeProfileId,
+        baseElo: pl?.elo || LEVEL_4_ELO,
+        country: pl?.country || "",
+        avatar: pl?.avatar || "",
+        createdAt: pl?.createdAt || "",
+        trophies: pl?.trophies || [],
+        seasonTrophies: pl?.seasonTrophies || [],
+        tournaments: pl?.tournaments || [],
+        tournamentStats: []
+      };
+
+      const nextList = normalizeTournamentStats(prev.tournamentStats);
+      nextList.unshift({
+        id: "ts_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        eventName,
+        eventLogo,
+        teamName,
+        teamLogo,
+        placement,
+        rating: ratingRaw !== "" && Number.isFinite(Number(ratingRaw)) ? Number(ratingRaw).toFixed(2) : "—",
+        adr: adrRaw !== "" && Number.isFinite(Number(adrRaw)) ? Number(adrRaw).toFixed(1) : "—",
+        award
+      });
+
+      state.profiles[activeProfileId] = { ...prev, tournamentStats: nextList };
+
+      document.getElementById("tsEventInput").value = "";
+      document.getElementById("tsEventLogoInput").value = "";
+      document.getElementById("tsTeamInput").value = "";
+      document.getElementById("tsTeamLogoInput").value = "";
+      document.getElementById("tsPlacementInput").value = "";
+      document.getElementById("tsRatingInput").value = "";
+      document.getElementById("tsAwardSelect").value = "";
+      document.getElementById("tsAdrInput").value = "";
+
+      renderAll();
+      await saveToCloud();
+    };
+
+    async function removeTournamentStat(pid, statId) {
+      if (!isAdmin || !state.profiles[pid]) return;
+      state.profiles[pid].tournamentStats = normalizeTournamentStats(state.profiles[pid].tournamentStats)
+        .filter(x => x.id !== statId);
+      renderAll();
+      await saveToCloud();
+    }
+
     function renderProfileMaps(p) {
       const tbody = document.getElementById("pMapsRows");
       if (!tbody) return;
@@ -1412,7 +1709,8 @@
         createdAt: pl?.createdAt || "",
         trophies: pl?.trophies || [],
         seasonTrophies: pl?.seasonTrophies || [],
-        tournaments: []
+        tournaments: [],
+        tournamentStats: pl?.tournamentStats || []
       };
 
       const tournaments = normalizeTournaments(prev.tournaments);
@@ -1525,9 +1823,10 @@
 
       const sBar = document.getElementById("pSeasonTrophiesBar");
       const seasonTrophies = normalizeTrophies(p.seasonTrophies);
+      const seasonTitle = state.seasonTrophiesTitle || DEFAULT_SEASON_TROPHIES_TITLE;
       if (seasonTrophies.length) {
         sBar.classList.remove("hidden");
-        sBar.innerHTML = `<span class="trophies-bar-title">Индивидуальные награды</span>` + seasonTrophies.map(t => `
+        sBar.innerHTML = `<span class="trophies-bar-title">${esc(seasonTitle)}</span>` + seasonTrophies.map(t => `
           <div class="trophy-item" data-title="${esc(t.title)}"><img src="${esc(t.image)}" alt="${esc(t.title)}" /></div>
         `).join("");
       } else {
@@ -1558,6 +1857,7 @@
         : `<div class="empty-msg">Матчей пока нет.</div>`;
 
       renderProfileTournaments(p);
+      renderProfileTournamentStats(p);
       renderProfileMaps(p);
     }
 
@@ -1648,7 +1948,7 @@
       if (!title || !image) return showToast("Укажи название и URL картинки трофея");
       if (!state.profiles[pid]) {
         const pl = computePlayers()[pid];
-        state.profiles[pid] = { id: pid, name: pl?.name || pid, baseElo: pl?.elo || LEVEL_4_ELO, country: pl?.country || "", avatar: pl?.avatar || "", trophies: [], seasonTrophies: [], tournaments: [] };
+        state.profiles[pid] = { id: pid, name: pl?.name || pid, baseElo: pl?.elo || LEVEL_4_ELO, country: pl?.country || "", avatar: pl?.avatar || "", trophies: [], seasonTrophies: [], tournaments: [], tournamentStats: [] };
       }
       state.profiles[pid].trophies.push({ title, image });
       document.getElementById("trophyTitleInput").value = "";
@@ -1687,18 +1987,26 @@
               <button class="btn btn-danger btn-sm" onclick="removeSeasonTrophy('${esc(x.id)}', ${x.idx})">Удалить</button>
             </div>
           `).join("")
-        : `<div style="font-size:12px; color:var(--muted);">Сезонных трофеев пока нет.</div>`;
+        : `<div style="font-size:12px; color:var(--muted);">Индивидуальных наград пока нет.</div>`;
     }
+
+    document.getElementById("btnSaveSeasonTrophiesTitle").onclick = async () => {
+      const val = document.getElementById("seasonTrophiesTitleInput").value.trim();
+      state.seasonTrophiesTitle = val || DEFAULT_SEASON_TROPHIES_TITLE;
+      renderAll();
+      await saveToCloud();
+      showToast("Заголовок наград сохранён");
+    };
 
     document.getElementById("btnAddSeasonTrophy").onclick = async () => {
       const pid = document.getElementById("seasonTrophyPlayerSelect").value;
       const title = document.getElementById("seasonTrophyTitleInput").value.trim();
       const image = document.getElementById("seasonTrophyImgInput").value.trim();
       if (!pid) return showToast("Нет игрока в лидерборде");
-      if (!title || !image) return showToast("Укажи название и URL картинки трофея");
+      if (!title || !image) return showToast("Укажи название и URL картинки награды");
       if (!state.profiles[pid]) {
         const pl = computePlayers()[pid];
-        state.profiles[pid] = { id: pid, name: pl?.name || pid, baseElo: pl?.elo || LEVEL_4_ELO, country: pl?.country || "", avatar: pl?.avatar || "", trophies: [], seasonTrophies: [], tournaments: [] };
+        state.profiles[pid] = { id: pid, name: pl?.name || pid, baseElo: pl?.elo || LEVEL_4_ELO, country: pl?.country || "", avatar: pl?.avatar || "", trophies: [], seasonTrophies: [], tournaments: [], tournamentStats: [] };
       }
       if (!Array.isArray(state.profiles[pid].seasonTrophies)) state.profiles[pid].seasonTrophies = [];
       state.profiles[pid].seasonTrophies.push({ title, image });
@@ -1798,8 +2106,9 @@
       const trophies = normalizeTrophies(state.profiles[id]?.trophies);
       const seasonTrophies = normalizeTrophies(state.profiles[id]?.seasonTrophies);
       const tournaments = normalizeTournaments(state.profiles[id]?.tournaments);
+      const tournamentStats = normalizeTournamentStats(state.profiles[id]?.tournamentStats);
 
-      state.profiles[id] = { id, name: nick, baseElo, country, avatar, createdAt, trophies, seasonTrophies, tournaments };
+      state.profiles[id] = { id, name: nick, baseElo, country, avatar, createdAt, trophies, seasonTrophies, tournaments, tournamentStats };
       if (inLb && !state.leaderboardIds.includes(id)) state.leaderboardIds.push(id);
       if (inLb && !state.manualOrderIds.includes(id)) state.manualOrderIds.push(id);
 
@@ -1900,6 +2209,7 @@
     document.getElementById("subtabOverview").onclick = () => setProfileTab("overview");
     document.getElementById("subtabHistory").onclick = () => setProfileTab("history");
     document.getElementById("subtabTournaments").onclick = () => setProfileTab("tournaments");
+    document.getElementById("subtabTournamentStats").onclick = () => setProfileTab("tournamentStats");
     document.getElementById("subtabMaps").onclick = () => setProfileTab("maps");
 
     document.getElementById("btnAdminAuth").onclick = async () => {
