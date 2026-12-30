@@ -1527,7 +1527,7 @@
       const seasonTrophies = normalizeTrophies(p.seasonTrophies);
       if (seasonTrophies.length) {
         sBar.classList.remove("hidden");
-        sBar.innerHTML = `<span class="trophies-bar-title">Трофеи за сезон</span>` + seasonTrophies.map(t => `
+        sBar.innerHTML = `<span class="trophies-bar-title">Индивидуальные награды</span>` + seasonTrophies.map(t => `
           <div class="trophy-item" data-title="${esc(t.title)}"><img src="${esc(t.image)}" alt="${esc(t.title)}" /></div>
         `).join("");
       } else {
