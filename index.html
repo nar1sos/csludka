@@ -165,6 +165,11 @@
       margin-top: 16px; background: var(--panel); border: 1px solid var(--border);
       border-radius: 12px; padding: 14px 18px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
     }
+    .trophies-bar.season-trophies-bar {
+      margin-top: 10px;
+      border-color: rgba(255, 85, 0, 0.35);
+      background: linear-gradient(120deg, rgba(255, 85, 0, 0.08), var(--panel) 55%);
+    }
     .trophies-bar-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin-right: 4px; }
     .trophy-item {
       position: relative; width: 44px; height: 44px; border-radius: 9px; background: #101319;
@@ -208,7 +213,6 @@
       box-shadow: 0 0 10px rgba(250, 204, 21, 0.2);
     }
 
-    /* Profile Maps tab */
     .p-map-cell { display: inline-flex; align-items: center; gap: 12px; }
     .p-map-img {
       width: 76px; height: 44px; border-radius: 7px; object-fit: cover;
@@ -390,7 +394,7 @@
             <div class="season-banner">
               <div class="season-top">
                 <div>
-                  <div style="font-weight:800; font-size:16px;">Текущий сезон</div>
+                  <div style="font-weight:800; font-size:16px;" id="pSeasonTitle">Текущий сезон</div>
                   <div style="font-size:12px; color:var(--muted);">Кастомные матчи</div>
                 </div>
                 <div id="pSeasonBadge" style="font-size:12px; font-weight:700; color:#fca5a5;"></div>
@@ -432,6 +436,7 @@
             </div>
 
             <div id="pTrophiesBar" class="trophies-bar hidden"></div>
+            <div id="pSeasonTrophiesBar" class="trophies-bar season-trophies-bar hidden"></div>
           </div>
 
           <div id="tabHistoryContent" class="hidden">
@@ -519,10 +524,14 @@
 
       <div id="adminWorkBox" class="hidden">
         <div class="lb-header">
-          <h1 class="lb-title">Админка</h1>
-          <div style="display:flex; gap:10px;">
+          <div>
+            <h1 class="lb-title">Админка</h1>
+            <div id="adminSeasonLabel" style="font-size:12px; color:var(--muted); margin-top:2px;">Сезон #1</div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button id="btnOpenMatchComposer" class="btn btn-orange">Добавить матч</button>
             <button id="btnSaveAllNow" class="btn">Сохранить для всех</button>
+            <button id="btnFinishSeason" class="btn btn-danger">Завершить сезон</button>
             <button id="btnAdminExit" class="btn">Выйти</button>
           </div>
         </div>
@@ -544,7 +553,7 @@
             </div>
             <div>
               <label class="lbl">Стартовый ELO</label>
-              <input type="number" id="newPlElo" value="1000" min="100" max="9999" />
+              <input type="number" id="newPlElo" value="901" min="100" max="9999" />
             </div>
             <div>
               <label class="lbl">Код страны (флаг)</label>
@@ -584,6 +593,28 @@
             <button id="btnAddTrophy" class="btn btn-orange btn-sm">Выдать трофей</button>
           </div>
           <div id="adminTrophiesList" style="margin-top:14px;"></div>
+        </div>
+
+        <div class="admin-card">
+          <h3 style="font-size:15px; margin-bottom:14px;">Добавить трофей за сезон игроку</h3>
+          <div class="grid-3">
+            <div>
+              <label class="lbl">Игрок из лидерборда</label>
+              <select id="seasonTrophyPlayerSelect"></select>
+            </div>
+            <div>
+              <label class="lbl">Название трофея за сезон</label>
+              <input type="text" id="seasonTrophyTitleInput" placeholder="Чемпион первого сезона" />
+            </div>
+            <div>
+              <label class="lbl">URL картинки трофея</label>
+              <input type="text" id="seasonTrophyImgInput" placeholder="https://..." />
+            </div>
+          </div>
+          <div style="margin-top:12px; display:flex; justify-content:flex-end;">
+            <button id="btnAddSeasonTrophy" class="btn btn-orange btn-sm">Выдать сезонный трофей</button>
+          </div>
+          <div id="adminSeasonTrophiesList" style="margin-top:14px;"></div>
         </div>
 
         <div class="admin-card">
@@ -709,14 +740,32 @@
     </div>
   </div>
 
+  <div id="finishSeasonModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="font-size:17px; color:#fca5a5;">Завершить сезон?</h3>
+        <button id="btnCloseSeasonModal" class="btn btn-sm">✕</button>
+      </div>
+      <p style="font-size:13px; color:var(--muted); line-height:1.5; margin-bottom:18px;">
+        Все матчи текущего сезона будут удалены, а всем игрокам снова выдастся <strong>4 уровень скилла</strong> (901 ELO). Трофеи и трофеи за сезон сохранятся.
+      </p>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button id="btnSeasonNo" class="btn">Нет</button>
+        <button id="btnSeasonYes" class="btn btn-danger">Да, завершить</button>
+      </div>
+    </div>
+  </div>
+
   <datalist id="knownNicks"></datalist>
   <div id="toast" class="toast"></div>
 
   <script>
-    const BACKUP_KEY = "faceit_ladder_v11_backup";
+    const BACKUP_KEY = "faceit_ladder_v12_backup";
     const DEFAULT_MAPS = ["Mirage", "Inferno", "Ancient", "Nuke", "Anubis", "Dust2", "Cache"];
+    const LEVEL_4_ELO = 901;
 
     let state = {
+      seasonNumber: 1,
       profiles: {},
       leaderboardIds: [],
       manualOrderIds: [],
@@ -787,6 +836,18 @@
         .filter(Boolean);
     }
 
+    function normalizeTrophies(rawList) {
+      if (!Array.isArray(rawList)) return [];
+      return rawList
+        .map(item => {
+          const title = String(item?.title || "").trim();
+          const image = String(item?.image || "").trim();
+          if (!title || !image) return null;
+          return { title, image };
+        })
+        .filter(Boolean);
+    }
+
     function normalizeProfiles(rawProfiles) {
       const out = {};
       if (!rawProfiles || typeof rawProfiles !== "object") return out;
@@ -800,7 +861,8 @@
           country: p.country || "",
           avatar: p.avatar || "",
           createdAt: p.createdAt || "",
-          trophies: Array.isArray(p.trophies) ? p.trophies : [],
+          trophies: normalizeTrophies(p.trophies),
+          seasonTrophies: normalizeTrophies(p.seasonTrophies),
           tournaments: normalizeTournaments(p.tournaments)
         };
       }
@@ -820,6 +882,7 @@
       ])];
 
       return {
+        seasonNumber: Math.max(1, Number(p.seasonNumber) || 1),
         profiles: normalizeProfiles(p.profiles),
         leaderboardIds: Array.isArray(p.leaderboardIds) ? p.leaderboardIds : [],
         manualOrderIds: Array.isArray(p.manualOrderIds) ? p.manualOrderIds : [],
@@ -943,7 +1006,8 @@
         players[id] = {
           id, name: prof.name, elo: Number(prof.baseElo) || 1000,
           country: prof.country || "", avatar: prof.avatar || "", createdAt: prof.createdAt || "",
-          trophies: Array.isArray(prof.trophies) ? prof.trophies : [],
+          trophies: normalizeTrophies(prof.trophies),
+          seasonTrophies: normalizeTrophies(prof.seasonTrophies),
           tournaments: normalizeTournaments(prof.tournaments),
           kills: 0, deaths: 0, assists: 0, adrSum: 0, matchesCount: 0, wins: 0, history: []
         };
@@ -955,7 +1019,7 @@
           if (!players[pid]) {
             players[pid] = {
               id: pid, name: p.name, elo: 1000, country: "", avatar: "", createdAt: "",
-              trophies: [], tournaments: [], kills: 0, deaths: 0, assists: 0, adrSum: 0, matchesCount: 0, wins: 0, history: []
+              trophies: [], seasonTrophies: [], tournaments: [], kills: 0, deaths: 0, assists: 0, adrSum: 0, matchesCount: 0, wins: 0, history: []
             };
           }
           if (!state.profiles[pid]) players[pid].name = p.name;
@@ -1011,11 +1075,13 @@
 
       document.getElementById("btnLbAddPlayer").classList.toggle("hidden", !isAdmin);
       document.getElementById("thLbDel").classList.toggle("hidden", !isAdmin);
+      document.getElementById("adminSeasonLabel").textContent = `Сезон #${state.seasonNumber || 1}`;
 
       renderLeaderboard(players);
       renderAdminPlayers(players);
       renderAdminMaps();
       renderAdminTrophies(players);
+      renderAdminSeasonTrophies(players);
       renderAdminMatches();
       if (activeProfileId && players[activeProfileId]) renderProfileView(players[activeProfileId]);
     }
@@ -1122,7 +1188,7 @@
       const pl = computePlayers()[id];
       document.getElementById("editPlayerId").value = id;
       document.getElementById("editPlayerNick").value = prof.name || pl?.name || "";
-      document.getElementById("editPlayerElo").value = Number(prof.baseElo ?? 1000);
+      document.getElementById("editPlayerElo").value = Number(prof.baseElo ?? LEVEL_4_ELO);
       document.getElementById("editPlayerCountry").value = prof.country || "";
       document.getElementById("editPlayerAvatar").value = prof.avatar || "";
       document.getElementById("editPlayerInLb").checked = state.leaderboardIds.includes(id);
@@ -1140,12 +1206,12 @@
       const id = document.getElementById("editPlayerId").value;
       const nick = document.getElementById("editPlayerNick").value.trim();
       if (!nick) return showToast("Ник не может быть пустым");
-      const baseElo = Number(document.getElementById("editPlayerElo").value) || 1000;
+      const baseElo = Number(document.getElementById("editPlayerElo").value) || LEVEL_4_ELO;
       const country = document.getElementById("editPlayerCountry").value.trim().toLowerCase();
       const avatar = document.getElementById("editPlayerAvatar").value.trim();
       const inLb = document.getElementById("editPlayerInLb").checked;
 
-      const prev = state.profiles[id] || { id, trophies: [], tournaments: [], createdAt: "" };
+      const prev = state.profiles[id] || { id, trophies: [], seasonTrophies: [], tournaments: [], createdAt: "" };
       state.profiles[id] = {
         ...prev,
         id,
@@ -1162,6 +1228,35 @@
       closeEditPlayerModal();
       renderAll();
       await saveToCloud();
+    };
+
+    function openFinishSeasonModal() {
+      document.getElementById("finishSeasonModal").classList.add("open");
+    }
+
+    function closeFinishSeasonModal() {
+      document.getElementById("finishSeasonModal").classList.remove("open");
+    }
+
+    document.getElementById("btnFinishSeason").onclick = openFinishSeasonModal;
+    document.getElementById("btnCloseSeasonModal").onclick = closeFinishSeasonModal;
+    document.getElementById("btnSeasonNo").onclick = closeFinishSeasonModal;
+
+    document.getElementById("btnSeasonYes").onclick = async () => {
+      state.matches = [];
+      state.seasonNumber = (Number(state.seasonNumber) || 1) + 1;
+
+      for (const [id, prof] of Object.entries(state.profiles || {})) {
+        state.profiles[id] = {
+          ...prof,
+          baseElo: LEVEL_4_ELO
+        };
+      }
+
+      closeFinishSeasonModal();
+      renderAll();
+      await saveToCloud();
+      showToast(`Сезон завершён. Всем выдан 4 уровень (${LEVEL_4_ELO} ELO)`);
     };
 
     function setProfileTab(tab) {
@@ -1311,11 +1406,12 @@
       const prev = state.profiles[activeProfileId] || {
         id: activeProfileId,
         name: pl?.name || activeProfileId,
-        baseElo: pl?.elo || 1000,
+        baseElo: pl?.elo || LEVEL_4_ELO,
         country: pl?.country || "",
         avatar: pl?.avatar || "",
         createdAt: pl?.createdAt || "",
         trophies: pl?.trophies || [],
+        seasonTrophies: pl?.seasonTrophies || [],
         tournaments: []
       };
 
@@ -1349,6 +1445,7 @@
       document.getElementById("pBio").textContent = `Матчей сыграно: ${p.matchesCount}`;
       document.getElementById("pCountry").innerHTML = p.country ? `${flagHtml(p.country)} <span>${esc(p.country.toUpperCase())}</span>` : "";
 
+      document.getElementById("pSeasonTitle").textContent = `Текущий сезон #${state.seasonNumber || 1}`;
       document.getElementById("pSeasonRing").innerHTML = renderSkillPill(p.elo, true);
       document.getElementById("pSeasonElo").textContent = formatElo(p.elo);
       document.getElementById("pSeasonBadge").textContent = `${p.matchesCount} Матчей • ${p.wr}% Побед`;
@@ -1415,7 +1512,7 @@
       `;
 
       const tBar = document.getElementById("pTrophiesBar");
-      const trophies = Array.isArray(p.trophies) ? p.trophies : [];
+      const trophies = normalizeTrophies(p.trophies);
       if (trophies.length) {
         tBar.classList.remove("hidden");
         tBar.innerHTML = `<span class="trophies-bar-title">Трофеи</span>` + trophies.map(t => `
@@ -1424,6 +1521,18 @@
       } else {
         tBar.classList.add("hidden");
         tBar.innerHTML = "";
+      }
+
+      const sBar = document.getElementById("pSeasonTrophiesBar");
+      const seasonTrophies = normalizeTrophies(p.seasonTrophies);
+      if (seasonTrophies.length) {
+        sBar.classList.remove("hidden");
+        sBar.innerHTML = `<span class="trophies-bar-title">Трофеи за сезон</span>` + seasonTrophies.map(t => `
+          <div class="trophy-item" data-title="${esc(t.title)}"><img src="${esc(t.image)}" alt="${esc(t.title)}" /></div>
+        `).join("");
+      } else {
+        sBar.classList.add("hidden");
+        sBar.innerHTML = "";
       }
 
       const histRows = [...p.history].reverse();
@@ -1539,7 +1648,7 @@
       if (!title || !image) return showToast("Укажи название и URL картинки трофея");
       if (!state.profiles[pid]) {
         const pl = computePlayers()[pid];
-        state.profiles[pid] = { id: pid, name: pl?.name || pid, baseElo: pl?.elo || 1000, country: pl?.country || "", avatar: pl?.avatar || "", trophies: [], tournaments: [] };
+        state.profiles[pid] = { id: pid, name: pl?.name || pid, baseElo: pl?.elo || LEVEL_4_ELO, country: pl?.country || "", avatar: pl?.avatar || "", trophies: [], seasonTrophies: [], tournaments: [] };
       }
       state.profiles[pid].trophies.push({ title, image });
       document.getElementById("trophyTitleInput").value = "";
@@ -1551,6 +1660,57 @@
     async function removeTrophy(pid, idx) {
       if (!state.profiles[pid]?.trophies) return;
       state.profiles[pid].trophies.splice(idx, 1);
+      renderAll();
+      await saveToCloud();
+    }
+
+    function renderAdminSeasonTrophies(players) {
+      const sel = document.getElementById("seasonTrophyPlayerSelect");
+      const lbPlayers = state.leaderboardIds.map(id => players[id]).filter(Boolean);
+      sel.innerHTML = lbPlayers.length
+        ? lbPlayers.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")
+        : `<option value="">Лидерборд пуст</option>`;
+
+      const items = [];
+      for (const [id, prof] of Object.entries(state.profiles || {})) {
+        for (let i = 0; i < (prof.seasonTrophies || []).length; i++) {
+          items.push({ id, name: prof.name, idx: i, t: prof.seasonTrophies[i] });
+        }
+      }
+      document.getElementById("adminSeasonTrophiesList").innerHTML = items.length
+        ? items.map(x => `
+            <div class="item-strip">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <img src="${esc(x.t.image)}" alt="${esc(x.t.title)}" style="width:26px;height:26px;object-fit:contain;" />
+                <span><strong>${esc(x.name)}</strong> — ${esc(x.t.title)}</span>
+              </div>
+              <button class="btn btn-danger btn-sm" onclick="removeSeasonTrophy('${esc(x.id)}', ${x.idx})">Удалить</button>
+            </div>
+          `).join("")
+        : `<div style="font-size:12px; color:var(--muted);">Сезонных трофеев пока нет.</div>`;
+    }
+
+    document.getElementById("btnAddSeasonTrophy").onclick = async () => {
+      const pid = document.getElementById("seasonTrophyPlayerSelect").value;
+      const title = document.getElementById("seasonTrophyTitleInput").value.trim();
+      const image = document.getElementById("seasonTrophyImgInput").value.trim();
+      if (!pid) return showToast("Нет игрока в лидерборде");
+      if (!title || !image) return showToast("Укажи название и URL картинки трофея");
+      if (!state.profiles[pid]) {
+        const pl = computePlayers()[pid];
+        state.profiles[pid] = { id: pid, name: pl?.name || pid, baseElo: pl?.elo || LEVEL_4_ELO, country: pl?.country || "", avatar: pl?.avatar || "", trophies: [], seasonTrophies: [], tournaments: [] };
+      }
+      if (!Array.isArray(state.profiles[pid].seasonTrophies)) state.profiles[pid].seasonTrophies = [];
+      state.profiles[pid].seasonTrophies.push({ title, image });
+      document.getElementById("seasonTrophyTitleInput").value = "";
+      document.getElementById("seasonTrophyImgInput").value = "";
+      renderAll();
+      await saveToCloud();
+    };
+
+    async function removeSeasonTrophy(pid, idx) {
+      if (!state.profiles[pid]?.seasonTrophies) return;
+      state.profiles[pid].seasonTrophies.splice(idx, 1);
       renderAll();
       await saveToCloud();
     }
@@ -1629,16 +1789,17 @@
       const nick = document.getElementById("newPlNick").value.trim();
       if (!nick) return showToast("Введи ник");
       const id = nickKey(nick);
-      const baseElo = Number(document.getElementById("newPlElo").value) || 1000;
+      const baseElo = Number(document.getElementById("newPlElo").value) || LEVEL_4_ELO;
       const country = document.getElementById("newPlCountry").value.trim().toLowerCase();
       const avatar = document.getElementById("newPlAvatar").value.trim();
       const inLb = document.getElementById("newPlInLb").checked;
       const createdAt = state.profiles[id]?.createdAt ||
         new Date().toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" });
-      const trophies = state.profiles[id]?.trophies || [];
+      const trophies = normalizeTrophies(state.profiles[id]?.trophies);
+      const seasonTrophies = normalizeTrophies(state.profiles[id]?.seasonTrophies);
       const tournaments = normalizeTournaments(state.profiles[id]?.tournaments);
 
-      state.profiles[id] = { id, name: nick, baseElo, country, avatar, createdAt, trophies, tournaments };
+      state.profiles[id] = { id, name: nick, baseElo, country, avatar, createdAt, trophies, seasonTrophies, tournaments };
       if (inLb && !state.leaderboardIds.includes(id)) state.leaderboardIds.push(id);
       if (inLb && !state.manualOrderIds.includes(id)) state.manualOrderIds.push(id);
 
