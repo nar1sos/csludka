@@ -277,7 +277,7 @@
     .t-name { font-weight: 700; color: var(--text); }
     .t-meta { font-size: 12px; color: var(--muted); white-space: nowrap; }
 
-    /* Tournament Stats (HLTV/FACEIT style) */
+    /* Tournament Stats (clean image-first table) */
     .tstats-form-grid {
       display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: end;
     }
@@ -287,50 +287,44 @@
     .tstats-table-card {
       background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow-x: auto;
     }
-    .tstats-table { width: 100%; border-collapse: collapse; min-width: 740px; }
+    .tstats-table { width: 100%; border-collapse: collapse; min-width: 680px; }
     .tstats-table th {
       background: #101319; color: var(--muted); font-size: 11px; font-weight: 700;
-      text-transform: uppercase; letter-spacing: 0.4px; padding: 11px 14px; border-bottom: 1px solid var(--border);
+      text-transform: uppercase; letter-spacing: 0.4px; padding: 11px 16px; border-bottom: 1px solid var(--border);
     }
     .tstats-table td {
-      padding: 12px 14px; border-bottom: 1px solid var(--border-soft); font-size: 13px; vertical-align: middle;
+      padding: 13px 16px; border-bottom: 1px solid var(--border-soft); font-size: 13px; vertical-align: middle;
     }
     .tstats-table tr:last-child td { border-bottom: none; }
     .tstats-table tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
 
     .tstat-event { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
-    .tstat-logo {
-      width: 24px; height: 24px; border-radius: 6px; object-fit: contain;
-      background: #101319; border: 1px solid var(--border); padding: 2px; flex-shrink: 0;
+    .tstat-img {
+      width: 22px; height: 22px; object-fit: contain; flex-shrink: 0; display: block;
     }
-    .tstat-logo-ph {
-      width: 24px; height: 24px; border-radius: 6px; background: #101319; border: 1px solid var(--border);
-      display: grid; place-items: center; font-size: 10px; font-weight: 800; color: var(--dim); flex-shrink: 0;
-    }
-    .tstat-team { display: inline-flex; align-items: center; gap: 8px; }
-    .tstat-team-logo {
-      width: 22px; height: 22px; border-radius: 5px; object-fit: contain;
-      background: #101319; border: 1px solid var(--border); padding: 2px; flex-shrink: 0;
-    }
-    .tstat-place { color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .tstat-team { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+
+    .tstat-place { font-size: 13px; font-weight: 700; white-space: nowrap; color: var(--text); }
+    .tstat-place.p-gold { color: #eab308; }
+    .tstat-place.p-silver { color: #cbd5e1; }
+    .tstat-place.p-bronze { color: #cd7f32; }
+
     .tstat-rating { font-weight: 800; font-variant-numeric: tabular-nums; }
     .tstat-rating.hi { color: var(--green-bright); }
-    .tstat-rating.gold { color: #fde047; }
-    .tstat-rating.mid { color: #cbd5e1; }
+    .tstat-rating.mid { color: var(--text); }
     .tstat-rating.lo { color: var(--red-bright); }
 
     .award-badge {
       display: inline-flex; align-items: center; justify-content: center;
-      padding: 3px 9px; border-radius: 5px; font-size: 11px; font-weight: 900; letter-spacing: 0.4px;
+      padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 800; letter-spacing: 0.4px;
     }
     .award-mvp {
-      background: linear-gradient(135deg, rgba(250, 204, 21, 0.28), rgba(245, 158, 11, 0.16));
-      color: #fde047; border: 1px solid rgba(250, 204, 21, 0.55);
-      box-shadow: 0 0 10px rgba(250, 204, 21, 0.18);
+      background: rgba(234, 179, 8, 0.16);
+      color: #fde047; border: 1px solid rgba(234, 179, 8, 0.4);
     }
     .award-evp {
-      background: rgba(56, 189, 248, 0.16);
-      color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4);
+      background: rgba(148, 163, 184, 0.14);
+      color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.3);
     }
 
     .admin-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
@@ -571,8 +565,17 @@
                   <input type="text" id="tsTeamLogoInput" placeholder="https://..." />
                 </div>
                 <div>
-                  <label class="lbl">Место (опционально)</label>
-                  <input type="text" id="tsPlacementInput" placeholder="1st / 2nd / 3-4th" />
+                  <label class="lbl">Место (список)</label>
+                  <select id="tsPlacementSelect">
+                    <option value="1st">1st</option>
+                    <option value="2nd">2nd</option>
+                    <option value="3-4th">3-4th</option>
+                    <option value="">Своё текстом...</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="lbl">Своё место (если ниже 3-4th)</label>
+                  <input type="text" id="tsPlacementCustomInput" placeholder="5-8th / 9-12th" />
                 </div>
                 <div>
                   <label class="lbl">Рейтинг</label>
@@ -585,10 +588,6 @@
                     <option value="MVP">MVP</option>
                     <option value="EVP">EVP</option>
                   </select>
-                </div>
-                <div>
-                  <label class="lbl">ADR (опционально)</label>
-                  <input type="number" id="tsAdrInput" step="0.1" min="0" placeholder="86.7" />
                 </div>
               </div>
               <div style="margin-top:12px; display:flex; justify-content:flex-end;">
@@ -604,7 +603,6 @@
                     <th>Команда</th>
                     <th class="center">Место</th>
                     <th class="center">Рейтинг</th>
-                    <th class="center">ADR</th>
                     <th class="center">Награда</th>
                     <th id="thTsDel" class="right hidden" style="width:90px;"></th>
                   </tr>
@@ -890,7 +888,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const BACKUP_KEY = "faceit_ladder_v14_backup";
+    const BACKUP_KEY = "faceit_ladder_v15_backup";
     const DEFAULT_MAPS = ["Mirage", "Inferno", "Ancient", "Nuke", "Anubis", "Dust2", "Cache"];
     const LEVEL_4_ELO = 901;
     const DEFAULT_SEASON_TROPHIES_TITLE = "Индивидуальные Награды";
@@ -977,7 +975,6 @@
           const awardRaw = String(item?.award || "").trim().toUpperCase();
           const award = (awardRaw === "MVP" || awardRaw === "EVP") ? awardRaw : "";
           const ratingNum = Number(item?.rating);
-          const adrNum = Number(item?.adr);
           return {
             id: String(item?.id || ("ts_" + Math.random().toString(36).slice(2, 9))),
             eventName,
@@ -986,7 +983,6 @@
             teamLogo: String(item?.teamLogo || "").trim(),
             placement: String(item?.placement || "").trim(),
             rating: Number.isFinite(ratingNum) && item?.rating !== "" ? ratingNum.toFixed(2) : "—",
-            adr: Number.isFinite(adrNum) && item?.adr !== "" && item?.adr != null ? adrNum.toFixed(1) : "—",
             award
           };
         })
@@ -1074,10 +1070,17 @@
     function getTournamentRatingClass(rating) {
       const r = Number(rating);
       if (!Number.isFinite(r)) return "mid";
-      if (r >= 1.40) return "gold";
       if (r >= 1.10) return "hi";
       if (r >= 0.95) return "mid";
       return "lo";
+    }
+
+    function getTournamentPlaceClass(placement) {
+      const p = String(placement || "").trim().toLowerCase();
+      if (p === "1st" || p === "1") return "p-gold";
+      if (p === "2nd" || p === "2") return "p-silver";
+      if (p === "3-4th" || p === "3rd" || p === "3" || p === "3-4") return "p-bronze";
+      return "";
     }
 
     function getSkillInfo(elo) {
@@ -1537,39 +1540,35 @@
 
       const list = normalizeTournamentStats(p.tournamentStats);
       if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="${isAdmin ? 7 : 6}" class="empty-msg">Статистики на турнирах пока нет.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${isAdmin ? 6 : 5}" class="empty-msg">Статистики на турнирах пока нет.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = list.map(row => {
         const rCls = getTournamentRatingClass(row.rating);
+        const pCls = getTournamentPlaceClass(row.placement);
         const awardHtml = row.award === "MVP"
           ? `<span class="award-badge award-mvp">MVP</span>`
           : row.award === "EVP"
             ? `<span class="award-badge award-evp">EVP</span>`
-            : `<span style="color:var(--dim);">—</span>`;
+            : "";
 
         return `
           <tr>
             <td>
               <div class="tstat-event">
-                ${row.eventLogo
-                  ? `<img class="tstat-logo" src="${esc(row.eventLogo)}" alt="${esc(row.eventName)}" />`
-                  : `<div class="tstat-logo-ph">${esc(row.eventName.slice(0, 2).toUpperCase())}</div>`}
+                ${row.eventLogo ? `<img class="tstat-img" src="${esc(row.eventLogo)}" alt="${esc(row.eventName)}" />` : ""}
                 <span>${esc(row.eventName)}</span>
               </div>
             </td>
             <td>
               <div class="tstat-team">
-                ${row.teamLogo
-                  ? `<img class="tstat-team-logo" src="${esc(row.teamLogo)}" alt="${esc(row.teamName)}" />`
-                  : ""}
+                ${row.teamLogo ? `<img class="tstat-img" src="${esc(row.teamLogo)}" alt="${esc(row.teamName)}" />` : ""}
                 <span>${esc(row.teamName || "—")}</span>
               </div>
             </td>
-            <td class="center"><span class="tstat-place">${esc(row.placement || "—")}</span></td>
+            <td class="center"><span class="tstat-place ${pCls}">${esc(row.placement || "—")}</span></td>
             <td class="center"><span class="tstat-rating ${rCls}">${esc(row.rating)}</span></td>
-            <td class="center" style="color:var(--muted);">${esc(row.adr)}</td>
             <td class="center">${awardHtml}</td>
             ${isAdmin ? `<td class="right"><button type="button" class="btn btn-danger btn-sm" onclick="removeTournamentStat('${esc(p.id)}', '${esc(row.id)}')">✕</button></td>` : ""}
           </tr>
@@ -1585,10 +1584,11 @@
       const eventLogo = document.getElementById("tsEventLogoInput").value.trim();
       const teamName = document.getElementById("tsTeamInput").value.trim();
       const teamLogo = document.getElementById("tsTeamLogoInput").value.trim();
-      const placement = document.getElementById("tsPlacementInput").value.trim();
+      const customPlace = document.getElementById("tsPlacementCustomInput").value.trim();
+      const selectPlace = document.getElementById("tsPlacementSelect").value;
+      const placement = customPlace || selectPlace;
       const ratingRaw = document.getElementById("tsRatingInput").value.trim();
       const award = document.getElementById("tsAwardSelect").value;
-      const adrRaw = document.getElementById("tsAdrInput").value.trim();
 
       const pl = computePlayers()[activeProfileId];
       const prev = state.profiles[activeProfileId] || {
@@ -1613,7 +1613,6 @@
         teamLogo,
         placement,
         rating: ratingRaw !== "" && Number.isFinite(Number(ratingRaw)) ? Number(ratingRaw).toFixed(2) : "—",
-        adr: adrRaw !== "" && Number.isFinite(Number(adrRaw)) ? Number(adrRaw).toFixed(1) : "—",
         award
       });
 
@@ -1623,10 +1622,9 @@
       document.getElementById("tsEventLogoInput").value = "";
       document.getElementById("tsTeamInput").value = "";
       document.getElementById("tsTeamLogoInput").value = "";
-      document.getElementById("tsPlacementInput").value = "";
+      document.getElementById("tsPlacementCustomInput").value = "";
       document.getElementById("tsRatingInput").value = "";
       document.getElementById("tsAwardSelect").value = "";
-      document.getElementById("tsAdrInput").value = "";
 
       renderAll();
       await saveToCloud();
