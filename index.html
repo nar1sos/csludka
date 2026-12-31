@@ -2134,9 +2134,7 @@
       }
 
       if (file.name.toLowerCase().endsWith(".csv")) {
-        const lines = (await file.text()).split(/
-?
-/).map(l => l.trim()).filter(Boolean);
+        const lines = (await file.text()).split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         document.getElementById("slotsA").innerHTML = "";
         document.getElementById("slotsB").innerHTML = "";
         for (const line of lines) {
