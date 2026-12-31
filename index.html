@@ -2184,9 +2184,7 @@
       const players = computePlayers();
       const candidates = Object.values(players).filter(p => !state.leaderboardIds.includes(p.id));
       if (!candidates.length) return showToast("Все игроки уже в лидерборде");
-      const nick = prompt("Введи ник игрока:
-" + candidates.map(c => "• " + c.name).join("
-"));
+      const nick = prompt("Введи ник игрока:\n" + candidates.map(c => "• " + c.name).join("\n"));
       if (!nick) return;
       const found = candidates.find(c => c.name.toLowerCase() === nick.trim().toLowerCase());
       if (!found) return showToast("Игрок не найден");
