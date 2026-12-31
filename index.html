@@ -907,6 +907,7 @@
     let activeProfileTab = "overview";
     let draggedPlayerId = null;
     let draggedTrophyIdx = null;
+    let draggedSeasonTrophyIdx = null;
 
     function showToast(msg) {
       const t = document.getElementById("toast");
@@ -1422,6 +1423,61 @@
       });
     }
 
+    function bindProfileSeasonTrophiesDragAndDrop(pid) {
+      const bar = document.getElementById("pSeasonTrophiesBar");
+      if (!isAdmin || !bar) return;
+
+      const items = [...bar.querySelectorAll(".trophy-item[data-stidx]")];
+      items.forEach(item => {
+        item.addEventListener("dragstart", e => {
+          draggedSeasonTrophyIdx = Number(item.dataset.stidx);
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", String(draggedSeasonTrophyIdx));
+          }
+          item.classList.add("dragging");
+        });
+
+        item.addEventListener("dragend", () => {
+          draggedSeasonTrophyIdx = null;
+          items.forEach(el => el.classList.remove("dragging", "drag-over"));
+        });
+
+        item.addEventListener("dragover", e => {
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+          item.classList.add("drag-over");
+        });
+
+        item.addEventListener("dragleave", () => {
+          item.classList.remove("drag-over");
+        });
+
+        item.addEventListener("drop", async e => {
+          e.preventDefault();
+          item.classList.remove("drag-over");
+
+          const rawFrom = draggedSeasonTrophyIdx != null ? draggedSeasonTrophyIdx : Number(e.dataTransfer?.getData("text/plain"));
+          const toIdx = Number(item.dataset.stidx);
+          draggedSeasonTrophyIdx = null;
+
+          if (!Number.isInteger(rawFrom) || !Number.isInteger(toIdx) || rawFrom === toIdx) return;
+
+          const prof = state.profiles[pid];
+          if (!prof) return;
+          const list = normalizeTrophies(prof.seasonTrophies);
+          if (rawFrom < 0 || rawFrom >= list.length || toIdx < 0 || toIdx >= list.length) return;
+
+          const [moved] = list.splice(rawFrom, 1);
+          list.splice(toIdx, 0, moved);
+          prof.seasonTrophies = list;
+
+          renderAll();
+          await saveToCloud();
+        });
+      });
+    }
+
     function openEditPlayerModal(id) {
       const prof = state.profiles[id] || {};
       const pl = computePlayers()[id];
@@ -1885,9 +1941,15 @@
       const seasonTitle = state.seasonTrophiesTitle || DEFAULT_SEASON_TROPHIES_TITLE;
       if (seasonTrophies.length) {
         sBar.classList.remove("hidden");
-        sBar.innerHTML = `<span class="trophies-bar-title">${esc(seasonTitle)}</span>` + seasonTrophies.map(t => `
-          <div class="trophy-item" title="${esc(t.title)}"><img src="${esc(t.image)}" alt="${esc(t.title)}" /></div>
-        `).join("");
+        sBar.innerHTML =
+          `<span class="trophies-bar-title">${esc(seasonTitle)}</span>` +
+          seasonTrophies.map((t, idx) => `
+            <div class="trophy-item ${isAdmin ? "draggable" : ""}" ${isAdmin ? `draggable="true" data-stidx="${idx}"` : ""} title="${esc(t.title)}">
+              <img src="${esc(t.image)}" alt="${esc(t.title)}" />
+            </div>
+          `).join("") +
+          (isAdmin ? `<span class="trophies-hint">Перетаскивай награды для порядка</span>` : "");
+        bindProfileSeasonTrophiesDragAndDrop(p.id);
       } else {
         sBar.classList.add("hidden");
         sBar.innerHTML = "";
