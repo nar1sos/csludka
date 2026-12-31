@@ -888,7 +888,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const BACKUP_KEY = "faceit_ladder_v15_backup";
+    const BACKUP_KEY = "faceit_ladder_v16_backup";
     const DEFAULT_MAPS = ["Mirage", "Inferno", "Ancient", "Nuke", "Anubis", "Dust2", "Cache"];
     const LEVEL_4_ELO = 901;
     const DEFAULT_SEASON_TROPHIES_TITLE = "Индивидуальные Награды";
@@ -1810,8 +1810,9 @@
       const tBar = document.getElementById("pTrophiesBar");
       const trophies = normalizeTrophies(p.trophies);
       if (trophies.length) {
+        const orderedTrophies = [...trophies].reverse();
         tBar.classList.remove("hidden");
-        tBar.innerHTML = `<span class="trophies-bar-title">Трофеи</span>` + trophies.map(t => `
+        tBar.innerHTML = `<span class="trophies-bar-title">Трофеи</span>` + orderedTrophies.map(t => `
           <div class="trophy-item" data-title="${esc(t.title)}"><img src="${esc(t.image)}" alt="${esc(t.title)}" /></div>
         `).join("");
       } else {
@@ -1948,7 +1949,8 @@
         const pl = computePlayers()[pid];
         state.profiles[pid] = { id: pid, name: pl?.name || pid, baseElo: pl?.elo || LEVEL_4_ELO, country: pl?.country || "", avatar: pl?.avatar || "", trophies: [], seasonTrophies: [], tournaments: [], tournamentStats: [] };
       }
-      state.profiles[pid].trophies.push({ title, image });
+      if (!Array.isArray(state.profiles[pid].trophies)) state.profiles[pid].trophies = [];
+      state.profiles[pid].trophies.unshift({ title, image });
       document.getElementById("trophyTitleInput").value = "";
       document.getElementById("trophyImgInput").value = "";
       renderAll();
