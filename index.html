@@ -171,19 +171,17 @@
       background: linear-gradient(120deg, rgba(255, 85, 0, 0.08), var(--panel) 55%);
     }
     .trophies-bar-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin-right: 4px; }
+    .trophies-hint { font-size: 12px; color: var(--muted); margin-left: auto; }
     .trophy-item {
       position: relative; width: 44px; height: 44px; border-radius: 9px; background: #101319;
       border: 1px solid var(--border); display: grid; place-items: center; transition: transform 0.15s, border-color 0.15s;
     }
+    .trophy-item.draggable { cursor: grab; }
+    .trophy-item.draggable:active { cursor: grabbing; }
+    .trophy-item.dragging { opacity: 0.45; }
+    .trophy-item.drag-over { border-color: var(--orange); transform: translateY(-2px); box-shadow: 0 0 0 1px var(--orange); }
     .trophy-item:hover { transform: translateY(-2px); border-color: var(--orange); }
-    .trophy-item img { width: 34px; height: 34px; object-fit: contain; display: block; }
-    .trophy-item::after {
-      content: attr(data-title); position: absolute; bottom: calc(100% + 8px); left: 50%;
-      transform: translateX(-50%) translateY(4px); background: #0d0f14; color: #fff;
-      border: 1px solid var(--border); padding: 5px 10px; border-radius: 6px; font-size: 12px;
-      font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; transition: 0.15s; z-index: 20;
-    }
-    .trophy-item:hover::after { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .trophy-item img { width: 34px; height: 34px; object-fit: contain; display: block; pointer-events: none; }
 
     .history-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; }
     .h-row {
@@ -277,7 +275,6 @@
     .t-name { font-weight: 700; color: var(--text); }
     .t-meta { font-size: 12px; color: var(--muted); white-space: nowrap; }
 
-    /* Tournament Stats (clean image-first table) */
     .tstats-form-grid {
       display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: end;
     }
@@ -888,7 +885,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const BACKUP_KEY = "faceit_ladder_v16_backup";
+    const BACKUP_KEY = "faceit_ladder_v17_backup";
     const DEFAULT_MAPS = ["Mirage", "Inferno", "Ancient", "Nuke", "Anubis", "Dust2", "Cache"];
     const LEVEL_4_ELO = 901;
     const DEFAULT_SEASON_TROPHIES_TITLE = "Индивидуальные Награды";
@@ -909,6 +906,7 @@
     let activeProfileId = null;
     let activeProfileTab = "overview";
     let draggedPlayerId = null;
+    let draggedTrophyIdx = null;
 
     function showToast(msg) {
       const t = document.getElementById("toast");
@@ -1333,8 +1331,9 @@
       `).join("");
 
       box.querySelectorAll(".drag-row").forEach(row => {
-        row.addEventListener("dragstart", () => {
+        row.addEventListener("dragstart", e => {
           draggedPlayerId = row.dataset.pid;
+          if (e.dataTransfer) e.dataTransfer.setData("text/plain", draggedPlayerId);
           row.style.opacity = "0.5";
         });
         row.addEventListener("dragend", () => {
@@ -1350,17 +1349,73 @@
           e.preventDefault();
           row.classList.remove("drag-over");
           const targetId = row.dataset.pid;
-          if (!draggedPlayerId || draggedPlayerId === targetId) return;
+          const sourceId = draggedPlayerId || (e.dataTransfer ? e.dataTransfer.getData("text/plain") : "");
+          if (!sourceId || sourceId === targetId) return;
 
           const ids = getAdminOrderedPlayers(players).map(x => x.id);
-          const fromIdx = ids.indexOf(draggedPlayerId);
+          const fromIdx = ids.indexOf(sourceId);
           const toIdx = ids.indexOf(targetId);
           if (fromIdx === -1 || toIdx === -1) return;
           ids.splice(fromIdx, 1);
-          ids.splice(toIdx, 0, draggedPlayerId);
+          ids.splice(toIdx, 0, sourceId);
 
           state.manualOrderIds = ids;
           draggedPlayerId = null;
+          renderAll();
+          await saveToCloud();
+        });
+      });
+    }
+
+    function bindProfileTrophiesDragAndDrop(pid) {
+      const bar = document.getElementById("pTrophiesBar");
+      if (!isAdmin || !bar) return;
+
+      const items = [...bar.querySelectorAll(".trophy-item[data-tidx]")];
+      items.forEach(item => {
+        item.addEventListener("dragstart", e => {
+          draggedTrophyIdx = Number(item.dataset.tidx);
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", String(draggedTrophyIdx));
+          }
+          item.classList.add("dragging");
+        });
+
+        item.addEventListener("dragend", () => {
+          draggedTrophyIdx = null;
+          items.forEach(el => el.classList.remove("dragging", "drag-over"));
+        });
+
+        item.addEventListener("dragover", e => {
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+          item.classList.add("drag-over");
+        });
+
+        item.addEventListener("dragleave", () => {
+          item.classList.remove("drag-over");
+        });
+
+        item.addEventListener("drop", async e => {
+          e.preventDefault();
+          item.classList.remove("drag-over");
+
+          const rawFrom = draggedTrophyIdx != null ? draggedTrophyIdx : Number(e.dataTransfer?.getData("text/plain"));
+          const toIdx = Number(item.dataset.tidx);
+          draggedTrophyIdx = null;
+
+          if (!Number.isInteger(rawFrom) || !Number.isInteger(toIdx) || rawFrom === toIdx) return;
+
+          const prof = state.profiles[pid];
+          if (!prof) return;
+          const list = normalizeTrophies(prof.trophies);
+          if (rawFrom < 0 || rawFrom >= list.length || toIdx < 0 || toIdx >= list.length) return;
+
+          const [moved] = list.splice(rawFrom, 1);
+          list.splice(toIdx, 0, moved);
+          prof.trophies = list;
+
           renderAll();
           await saveToCloud();
         });
@@ -1497,7 +1552,7 @@
 
       const trophySvg = `
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M6 4h12v3h3a1 1 0 0 1 1 1v1a5 5 0 0 1-4.2 4.93A6.01 6.01 0 0 1 13 17.92V20h3v2H8v-2h3v-2.08a6.01 6.01 0 0 1-4.8-4.05A5 5 0 0 1 2 9V8a1 1 0 0 1 1-1h3V4zm0 5H4v.01A3 3 0 0 0 6 11.8V9zm14 0h-2v2.8A3 3 0 0 0 20 9.01V9z"/>
+          <path d="M6 4h12v3h3a1 1 0 0 1 1 1v1a5 5 0 0 1-4.2 4.93A6.01 6.01 0 0 1 13 17.92V20h3v2H8v-2h3v-2.08a6.01 6.01 0 0 1-4.8-4.05A5 5 0 0 1 2 9V8a1 1 0 0 1 1-1h3V4zm0 5H4v.01A3 0 0 0 6 11.8V9zm14 0h-2v2.8A3 0 0 0 20 9.01V9z"/>
         </svg>
       `;
       return `<span class="placement-badge ${cls}">${trophySvg}<span>${esc(p)}</span></span>`;
@@ -1810,11 +1865,16 @@
       const tBar = document.getElementById("pTrophiesBar");
       const trophies = normalizeTrophies(p.trophies);
       if (trophies.length) {
-        const orderedTrophies = [...trophies].reverse();
         tBar.classList.remove("hidden");
-        tBar.innerHTML = `<span class="trophies-bar-title">Трофеи</span>` + orderedTrophies.map(t => `
-          <div class="trophy-item" data-title="${esc(t.title)}"><img src="${esc(t.image)}" alt="${esc(t.title)}" /></div>
-        `).join("");
+        tBar.innerHTML =
+          `<span class="trophies-bar-title">Трофеи</span>` +
+          trophies.map((t, idx) => `
+            <div class="trophy-item ${isAdmin ? "draggable" : ""}" ${isAdmin ? `draggable="true" data-tidx="${idx}"` : ""} title="${esc(t.title)}">
+              <img src="${esc(t.image)}" alt="${esc(t.title)}" />
+            </div>
+          `).join("") +
+          (isAdmin ? `<span class="trophies-hint">Перетаскивай трофеи для порядка</span>` : "");
+        bindProfileTrophiesDragAndDrop(p.id);
       } else {
         tBar.classList.add("hidden");
         tBar.innerHTML = "";
@@ -1826,7 +1886,7 @@
       if (seasonTrophies.length) {
         sBar.classList.remove("hidden");
         sBar.innerHTML = `<span class="trophies-bar-title">${esc(seasonTitle)}</span>` + seasonTrophies.map(t => `
-          <div class="trophy-item" data-title="${esc(t.title)}"><img src="${esc(t.image)}" alt="${esc(t.title)}" /></div>
+          <div class="trophy-item" title="${esc(t.title)}"><img src="${esc(t.image)}" alt="${esc(t.title)}" /></div>
         `).join("");
       } else {
         sBar.classList.add("hidden");
@@ -2074,7 +2134,9 @@
       }
 
       if (file.name.toLowerCase().endsWith(".csv")) {
-        const lines = (await file.text()).split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const lines = (await file.text()).split(/
+?
+/).map(l => l.trim()).filter(Boolean);
         document.getElementById("slotsA").innerHTML = "";
         document.getElementById("slotsB").innerHTML = "";
         for (const line of lines) {
@@ -2122,7 +2184,9 @@
       const players = computePlayers();
       const candidates = Object.values(players).filter(p => !state.leaderboardIds.includes(p.id));
       if (!candidates.length) return showToast("Все игроки уже в лидерборде");
-      const nick = prompt("Введи ник игрока:\n" + candidates.map(c => "• " + c.name).join("\n"));
+      const nick = prompt("Введи ник игрока:
+" + candidates.map(c => "• " + c.name).join("
+"));
       if (!nick) return;
       const found = candidates.find(c => c.name.toLowerCase() === nick.trim().toLowerCase());
       if (!found) return showToast("Игрок не найден");
